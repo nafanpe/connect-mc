@@ -41,7 +41,8 @@ export default function Navbar() {
             <div className="flex flex-col">
               <span className="font-bold text-[#f3f4f6]">Account</span>
               <span className="text-[10px] text-[#9ca3af] font-mono">
-                <Link href="/login" className="hover:text-[#f3f4f6]">Login</Link> <span className="text-[#2d3038]">/</span> <Link href="/register" className="hover:text-[#f3f4f6]">Register</Link>
+                <Link href="/login" className="hover:text-[#f3f4f6]">Login / Register</Link> 
+                {/* <span className="text-[#2d3038]">/</span> <Link href="/register" className="hover:text-[#f3f4f6]">Register</Link> */}
               </span>
             </div>
           </div>
