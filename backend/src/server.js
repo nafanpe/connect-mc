@@ -23,6 +23,7 @@ app.use(cors({
     origin: [
         'http://localhost:3000',
         'https://connectmc.in',
+        'https://www.connectmc.in',
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true
