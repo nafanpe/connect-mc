@@ -1,0 +1,39 @@
+import Link from 'next/link';
+import { PlusSquare, History } from 'lucide-react';
+
+export default function Sidebar() {
+  return (
+    <aside className="lg:col-span-4 space-y-6">
+      {/* Tier 1 Card Container[cite: 15] */}
+      <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5">
+        <h3 className="font-mono font-bold uppercase text-sm tracking-wider text-[#f3f4f6] flex items-center gap-2">
+          <PlusSquare size={16} className="text-[#3ca44a]" />
+          Add Your Server
+        </h3>
+        <p className="text-sm text-[#9ca3af] mt-2 mb-5 leading-relaxed font-sans">
+          List your Minecraft server to gain players and climb the community rankings.
+        </p>
+        
+        {/* Tactile Block Button[cite: 15] */}
+        <Link
+          href="/add"
+          className="w-full bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs uppercase tracking-wider py-3 rounded flex justify-center items-center gap-2 shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all font-mono"
+        >
+          Submit Server (Free)
+        </Link>
+      </div>
+
+      {/* <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5">
+        <h3 className="font-mono font-bold uppercase text-xs tracking-wider text-[#f3f4f6] flex items-center gap-2 mb-4">
+          <History size={14} className="text-[#f59e0b]" />
+          AD Center
+        </h3>
+        <div className="space-y-3">
+           <div className="text-sm text-[#9ca3af] font-mono border border-dashed border-[#2d3038] p-4 text-center rounded">
+              Your AD here, contact admin...
+           </div>
+        </div>
+      </div> */}
+    </aside>
+  );
+}

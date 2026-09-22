@@ -1,0 +1,152 @@
+import express from 'express'
+import pool from '../db.js'
+import authenticate from '../middleware/auth.js'
+
+const router = express.Router()
+
+// get all servers
+router.get('/', async (req, res) => {
+    try {
+        const servers = await pool.query('select * from servers order by votes desc')
+        res.status(200).json({servers: servers.rows})
+    } catch (error) {
+        res.status(500).json({error: "Failed to fetch servers."})
+    }
+})
+
+// create new servers
+router.post('/', authenticate, async (req, res) => {
+    const userId = req.user.id;
+    const { name, ip_address, port, description, discord_link, edition } = req.body
+
+    if (!name || !ip_address) {
+        return res.status(400).json({ error: "Server name and IP address are required." });
+    }
+
+    try {
+        const newServer = await pool.query(
+            `INSERT INTO servers (user_id, name, ip_address, port, description, discord_link, edition)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             RETURNING *`,
+            [userId, name, ip_address, port || 25565, description, discord_link, edition]
+        );
+
+        res.status(201).json({ 
+            message: "Server added successfully", 
+            server: newServer.rows[0] 
+        });
+
+    } catch (error) {
+        console.error("Error adding server:", error);
+        res.status(500).json({ error: "Failed to add server." });
+    }
+})
+
+// to update server details
+router.put('/:id', authenticate, async (req, res) => {
+    const userId = req.user.id
+    const serverId = req.params.id
+    const { name, ip_address, port, description, discord_link, edition } = req.body
+
+    if (!name || !ip_address) {
+        return res.status(400).json({ error: "Server name and IP address are required." });
+    }
+
+    try {
+        const result = await pool.query(`
+            update servers set
+            name = $1, ip_address = $2, port = $3, description = $4, discord_link = $7, edition = $8
+            where id = $5 and user_id = $6`,
+            [name, ip_address, port || 25565, description, serverId, userId, discord_link, edition]
+        )
+
+        if (result.rowCount === 0){
+            return res.status(403).json({ error: "Unauthorized or server not found."})
+        }
+
+        res.json({ message: "Succesfully updated the server details." })
+    } catch (error) {
+        console.error("error: ", error)
+        res.status(500).json({error: "Failed to update server details."})
+    }
+})
+
+// to delete a server
+router.delete('/:id', authenticate, async (req, res) => {
+    const userId = req.user.id
+    const serverId = req.params.id
+
+    try {
+        const response = await pool.query(`
+            delete from servers
+            where id = $1 and user_id = $2`,
+            [serverId, userId]
+        )
+
+        if (response.rowCount === 0) {
+            return res.status(403).json({ error: "Unauthorized or server not found." })
+        }
+
+        res.json({ message: "Succesfully deleted the server." })
+    } catch (error) {
+        console.error("error: ", error)
+        res.status(500).json({ error: "Failed to delete the server." })
+    }
+})
+
+// get specific user's server in dashboard
+router.get('/me', authenticate, async (req, res) => {
+    const userId = req.user.id
+
+    try {
+        const result = await pool.query(`
+            select * from servers
+            where user_id = $1`,
+            [userId]
+        )
+
+        res.json({server: result.rows})
+    } catch (error) {
+        console.error("error: ", error)
+        res.status(500).json({ error: "Failed to get server details." })
+    }
+})
+
+// vote for a server
+router.post('/:id/vote', authenticate, async (req, res) => {
+    const serverId = req.params.id
+    const userId = req.user.id
+
+    try {
+
+        const recentVote = await pool.query(`
+            select id from server_votes
+            where user_id = $1 and server_id = $2
+            and created_at > now() - interval '24 hours'
+        `, [userId, serverId])
+
+        if(recentVote.rows.length > 0){
+            return res.status(429).json({error: "You can only vote for this server once every 24 hours."})
+        }
+
+        // increment vote by 1 in servers table
+        await pool.query(`
+            update servers set votes = votes + 1 where id = $1`,
+            [serverId]
+        )
+
+        // insert vote details to vote ledger table
+        await pool.query(`
+            insert into server_votes (server_id, user_id)
+            values ($1, $2)`,
+            [serverId, userId]
+        )
+
+        res.status(200).json({ message: "Vote cast successfully!" })
+    } catch (error) {
+        console.error("vote error: ", error)
+        res.status(500).json({error: "Failed to vote."})
+    }
+})
+
+export default router
