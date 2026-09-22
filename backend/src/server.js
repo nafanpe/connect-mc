@@ -1,0 +1,41 @@
+import express from 'express'
+import cors from 'cors'
+import dotenv from 'dotenv'
+import pool from './db.js'
+dotenv.config()
+import rateLimit from 'express-rate-limit'
+import './pingWorker.js'
+
+import authRoutes from './routes/auth.js'
+import serversRoute from './routes/servers.js'
+
+const app = express()
+app.set('trust proxy', 1)
+
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: { error: "Too many requests, please try again later." }
+})
+
+// Middlewares & Routes
+app.use(cors())
+app.use(express.json())
+app.use('/api', apiLimiter)
+app.use('/api/auth', authRoutes)
+app.use('/api/servers', serversRoute)
+
+// test route
+app.get('/api/health', async (req, res) => {
+    try {        
+        const dbTest = await pool.query('select now()')
+        res.status(200).json({status: 'ok', time:dbTest.rows[0].now})
+    } catch (error) {
+        res.status(500).json({error: "Failed to check api health."})
+    }
+})
+
+const PORT = process.env.PORT
+app.listen(PORT, () => {
+    console.log(`Backend running on http://localhost:${PORT}`)
+})
