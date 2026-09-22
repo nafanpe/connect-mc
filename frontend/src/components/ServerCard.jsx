@@ -99,11 +99,12 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
       </div>
 
       {/* Right: Vote Action Block Button[cite: 15] */}
-      <div className="flex sm:flex-col items-center justify-end border-t border-[#2d3038] sm:border-t-0 pt-3 sm:pt-0">
+      <div className="flex sm:flex-col cursor-pointer items-center justify-end border-t border-[#2d3038] sm:border-t-0 pt-3 sm:pt-0">
+        
         <button
           onClick={() => onVote(server.id)}
           disabled={isVoting}
-          className="w-full sm:w-auto bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+          className="w-full cursor-pointer sm:w-auto bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
         >
           {isVoting ? (
             <Activity size={16} className="animate-spin" />

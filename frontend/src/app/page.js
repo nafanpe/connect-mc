@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { serverAPI } from '@/services/apiService';
+import { useToast } from '@/context/ToastContext';
 import Navbar from '@/components/Navbar';
 import ServerCard from '@/components/ServerCard';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer';
 
 export default function Home() {
+  const { showToast } = useToast();
   const [servers, setServers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [votingId, setVotingId] = useState(null);
@@ -32,12 +34,22 @@ export default function Home() {
   const handleVote = async (id) => {
     try {
       setVotingId(id);
-      await serverAPI.voteServer(id);
+      
+      // Force the UI to wait at least 600ms for the tactile button effect
+      await Promise.all([
+        serverAPI.voteServer(id),
+        new Promise((resolve) => setTimeout(resolve, 600))
+      ]);
+      
       setServers((prev) =>
         prev.map((s) => (s.id === id ? { ...s, votes: (s.votes || 0) + 1 } : s))
       );
+      
+      showToast("Vote cast successfully!", "success");
+      
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to submit vote. Please login first.');
+      const errorMessage = err.response?.data?.error || 'Failed to submit vote. Please login first.';
+      showToast(errorMessage, "error");
     } finally {
       setVotingId(null);
     }
