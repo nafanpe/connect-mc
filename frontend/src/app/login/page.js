@@ -30,10 +30,24 @@ export default function AuthGateway() {
     setLoading(true);
 
     try {
-      // Minimum artificial delay for tactile button feedback
-      const authCall = isLogin ? authAPI.login(formData) : authAPI.register(formData);
+      // Create a wrapper function to handle the auth flow
+      const executeAuth = async () => {
+        if (isLogin) {
+          return await authAPI.login(formData);
+        } else {
+          // If registering, create the account first...
+          await authAPI.register(formData);
+          // ...then automatically log them in with the same credentials
+          return await authAPI.login({ 
+            email: formData.email, 
+            password: formData.password 
+          });
+        }
+      };
+
+      // Run the auth flow alongside the artificial delay
       const [res] = await Promise.all([
-        authCall,
+        executeAuth(),
         new Promise(resolve => setTimeout(resolve, 600))
       ]);
 
