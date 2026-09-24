@@ -7,11 +7,24 @@ cron.schedule('*/5 * * * *', async () => {
     
         for (let server of servers.rows){
             try {
-                const response = server.edition === "bedrock"
-                ? await fetch(`https://api.mcstatus.io/v2/status/bedrock/${server.ip_address}:${server.port}`)
-                : await fetch(`https://api.mcstatus.io/v2/status/java/${server.ip_address}:${server.port}`)
-    
-                const data = await response.json()
+                const type = server.edition === "bedrock" ? "bedrock" : "java";
+                
+                // 1. Initial check using explicit IP and Port
+                const url = `https://api.mcstatus.io/v2/status/${type}/${server.ip_address}:${server.port}`;
+                const response = await fetch(url);
+                let data = await response.json(); // Changed to 'let' so it can be overwritten
+
+                // 2. SRV Fallback: If offline, try again without the port to trigger DNS SRV lookup
+                if(!data.online){
+                    const srvUrl = `https://api.mcstatus.io/v2/status/${type}/${server.ip_address}`;
+                    const srvResponse = await fetch(srvUrl);
+                    const srvData = await srvResponse.json();
+                    
+                    // If the clean domain resolves successfully, override the failed data
+                    if (srvData.online) {
+                        data = srvData;
+                    }
+                }
 
                 const playersOnline = data.players?.online || 0;
                 const isOnline = data.online ? 'online' : 'offline';
@@ -21,9 +34,9 @@ cron.schedule('*/5 * * * *', async () => {
                     [playersOnline, isOnline, server.id]
                 )
             } catch (error) {
-                console.error("ERROR: server offline or failed to fetch mcstatus or update player-count: ", error)
-                // or server is offline
-                await pool.query(`update servers set status='offline' where id=$1`,
+                console.error(`ERROR for ${server.ip_address}: failed to fetch mcstatus or update player-count: `, error.message)
+                
+                await pool.query(`update servers set status='offline', players_online=0 where id=$1`,
                     [server.id]
                 )
             }
