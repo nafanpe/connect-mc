@@ -14,31 +14,54 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL('https://connectmc.in'),
   title: {
-    default: "ConnectMC - Kerala's Minecraft Server Directory",
+    default: "Best Kerala Minecraft Servers | Mallu SMP & MCPE Directory - ConnectMC",
     template: "%s | ConnectMC"
   },
-  description: "Discover and vote for top multiplayer Minecraft kerala-based servers.",
-  keywords: ["Minecraft", "Kerala", "Malayalam Minecraft", "Minecraft Servers", "SMP", "ConnectMC", "MCPE Kerala", "Connect mc", "Minecraft malayalam servers", "malayalam minecraft", "mallu smp", "bedrock server kerela", "anarchy servers", "kerela server", "kerala smp", "kerala minecraft", "malayalam mc servers"],
+  description: "Find, vote, and join the top multiplayer Minecraft servers in Kerala. Discover the best Mallu SMPs, Java & Bedrock crossplay, lifesteal, and survival networks.",
+  keywords: [
+    "Kerala Minecraft servers", "Mallu SMP IP", "Minecraft Malayalam", 
+    "MCPE Kerala", "Minecraft server list India", "Malayalam Minecraft servers", 
+    "Bedrock server Kerala", "Kerala SMP network", "ConnectMC"
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
-    title: "ConnectMC - Kerala Minecraft Directory",
-    description: "Discover and vote for the top multiplayer Minecraft servers across Kerala.",
-    url: 'https://connectmc.in',
+    title: "Best Kerala Minecraft Servers | ConnectMC",
+    description: "Find, vote, and join the top multiplayer Minecraft servers across Kerala. Discover Mallu SMPs, survival, and minigame networks.",
+    url: '/',
     siteName: "ConnectMC",
+    locale: 'en_IN',
+    type: 'website',
     images: [
       {
-        url: "https://connectmc.in/og-image.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: 'ConnectMC Directory Banner',
+        alt: 'ConnectMC - Kerala Minecraft Server Directory Banner',
       }
     ],
-    twitter: {
-      card: 'summary_large_image',
-      title: 'ConnectMC - Kerala Minecraft Directory',
-      description: 'Discover and vote for the top multiplayer Minecraft servers across Kerala.',
-    },
-  }
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Best Kerala Minecraft Servers | ConnectMC',
+    description: 'Find, vote, and join the top multiplayer Minecraft servers across Kerala.',
+    creator: '@NafanPe',
+    images: ['/og-image.png'],
+  },
 };
 
 export default function RootLayout({ children }) {
