@@ -7,9 +7,9 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyIp = () => {
-    const fullAddress = server.port && server.port !== 25565
-      ? `${server.ip_address}:${server.port}`
-      : server.ip_address;
+    const fullAddress = server.ip_address.includes(':') 
+      ? server.ip_address 
+      : (server.port && server.port !== 25565 ? `${server.ip_address}:${server.port}` : server.ip_address);
 
     navigator.clipboard.writeText(fullAddress);
     setCopied(true);

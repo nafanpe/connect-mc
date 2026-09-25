@@ -10,7 +10,16 @@ cron.schedule('*/5 * * * *', async () => {
                 const type = server.edition === "bedrock" ? "bedrock" : "java";
                 
                 // 1. Initial check using explicit IP and Port
-                const url = `https://api.mcstatus.io/v2/status/${type}/${server.ip_address}:${server.port}`;
+                let cleanIp = server.ip_address.trim();
+                let targetPort = server.port;
+
+                if (cleanIp.includes(':')) {
+                    const parts = cleanIp.split(':');
+                    cleanIp = parts[0];
+                    targetPort = parts[1]; // Extract the port embedded in the string
+                }
+
+                const url = `https://api.mcstatus.io/v2/status/${type}/${cleanIp}:${targetPort}`;
                 const response = await fetch(url);
                 let data = await response.json(); // Changed to 'let' so it can be overwritten
 
