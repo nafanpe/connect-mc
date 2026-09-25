@@ -62,12 +62,22 @@ router.put('/:id', authenticate, async (req, res) => {
         return res.status(400).json({ error: "Server name and IP address are required." });
     }
 
+    let cleanIp = ip_address.trim();
+    let finalPort = port || 25565;
+
+    // If the user pastes an IP with a port, split it and override the submitted port
+    if (cleanIp.includes(':')) {
+        const parts = cleanIp.split(':');
+        cleanIp = parts[0];
+        finalPort = parseInt(parts[1], 10);
+    }
+
     try {
         const result = await pool.query(`
             update servers set
             name = $1, ip_address = $2, port = $3, description = $4, discord_link = $7, edition = $8
             where id = $5 and user_id = $6`,
-            [name, ip_address, port || 25565, description, serverId, userId, discord_link, edition]
+            [name, cleanIp, finalPort, description, serverId, userId, discord_link, edition]
         )
 
         if (result.rowCount === 0){

@@ -1,7 +1,7 @@
 import cron from 'node-cron'
 import pool from './db.js'
 
-cron.schedule('*/5 * * * *', async () => {
+cron.schedule('*/3 * * * *', async () => {
     try {
         const servers = await pool.query("select id, ip_address, port, edition from servers")
     
