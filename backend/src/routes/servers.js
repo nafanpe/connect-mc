@@ -1,6 +1,7 @@
 import express from 'express'
 import pool from '../db.js'
 import authenticate from '../middleware/auth.js'
+import crypto from 'crypto';
 
 const router = express.Router()
 
@@ -154,16 +155,20 @@ router.post('/:id/vote', authenticate, async (req, res) => {
     const serverId = req.params.id
     const userId = req.user.id
 
+    const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    const voterIp = rawIp ? rawIp.split(',')[0].trim() : req.socket.remoteAddress;
+
     try {
 
         const recentVote = await pool.query(`
             select id from server_votes
-            where user_id = $1 and server_id = $2
+            where server_id = $1
+            and (user_id = $2 or voter_ip = $3 )
             and created_at > now() - interval '24 hours'
-        `, [userId, serverId])
+        `, [serverId, userId, voterIp])
 
         if(recentVote.rows.length > 0){
-            return res.status(429).json({error: "You can only vote for this server once every 24 hours."})
+            return res.status(429).json({error: "A vote for this server was already recorded from this account/network in the last 24 hours."})
         }
 
         // increment vote by 1 in servers table
@@ -174,9 +179,9 @@ router.post('/:id/vote', authenticate, async (req, res) => {
 
         // insert vote details to vote ledger table
         await pool.query(`
-            insert into server_votes (server_id, user_id)
-            values ($1, $2)`,
-            [serverId, userId]
+            insert into server_votes (server_id, user_id, voter_ip)
+            values ($1, $2, $3)`,
+            [serverId, userId, voterIp]
         )
 
         res.status(200).json({ message: "Vote cast successfully!" })

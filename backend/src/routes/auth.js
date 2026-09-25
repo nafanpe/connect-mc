@@ -25,11 +25,13 @@ router.post('/register', async (req, res) => {
         const saltRounds = 10
         const hashedPassword = await bcrypt.hash(password, saltRounds)
 
+        const verificationToken = crypto.randomBytes(32).toString('hex')
+
         const newUser = await pool.query(`
-            insert into users (name, email, password_hash)
-            values ($1, $2, $3)
+            insert into users (name, email, password_hash, verification_token)
+            values ($1, $2, $3, $4)
             returning id, name, email, created_at`,
-            [name, email, hashedPassword]
+            [name, email, hashedPassword, verificationToken]
         )
 
         res.status(201).json({ user: newUser.rows[0] })
