@@ -17,28 +17,45 @@ router.get('/', async (req, res) => {
 // create new servers
 router.post('/', authenticate, async (req, res) => {
     const userId = req.user.id;
-    const { name, ip_address, port, description, discord_link, edition } = req.body
+    const { name, ip_address, port, description, discord_link, edition } = req.body;
 
     if (!name || !ip_address) {
         return res.status(400).json({ error: "Server name and IP address are required." });
     }
 
+    // 1. Sanitize the inputs (as discussed previously)
     let cleanIp = ip_address.trim();
     let finalPort = port || 25565;
-
-    // If the user pastes an IP with a port, split it and override the submitted port
     if (cleanIp.includes(':')) {
         const parts = cleanIp.split(':');
         cleanIp = parts[0];
         finalPort = parseInt(parts[1], 10);
     }
 
+    // 2. Perform an immediate initial ping
+    let initialStatus = 'offline';
+    let initialPlayers = 0;
+    const type = edition === "bedrock" ? "bedrock" : "java";
+    
     try {
+        const pingResponse = await fetch(`https://api.mcstatus.io/v2/status/${type}/${cleanIp}:${finalPort}`);
+        const data = await pingResponse.json();
+        
+        if (data.online) {
+            initialStatus = 'online';
+            initialPlayers = data.players?.online || 0;
+        }
+    } catch (pingError) {
+        console.error("Initial ping failed, defaulting to offline.");
+    }
+
+    try {
+        // 3. Save the server with the live ping data included
         const newServer = await pool.query(
-            `INSERT INTO servers (user_id, name, ip_address, port, description, discord_link, edition)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+            `INSERT INTO servers (user_id, name, ip_address, port, description, discord_link, edition, status, players_online)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              RETURNING *`,
-            [userId, name, cleanIp, finalPort, description, discord_link, edition]
+            [userId, name, cleanIp, finalPort, description, discord_link, edition, initialStatus, initialPlayers]
         );
 
         res.status(201).json({ 
@@ -50,7 +67,7 @@ router.post('/', authenticate, async (req, res) => {
         console.error("Error adding server:", error);
         res.status(500).json({ error: "Failed to add server." });
     }
-})
+});
 
 // to update server details
 router.put('/:id', authenticate, async (req, res) => {
