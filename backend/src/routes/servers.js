@@ -7,7 +7,10 @@ const router = express.Router()
 // get all servers
 router.get('/', async (req, res) => {
     try {
-        const servers = await pool.query('select * from servers order by votes desc')
+        const servers = await pool.query('select * from servers ORDER BY 
+    votes DESC, 
+    players_online DESC, 
+    id ASC;')
         res.status(200).json({servers: servers.rows})
     } catch (error) {
         res.status(500).json({error: "Failed to fetch servers."})
