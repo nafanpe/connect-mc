@@ -111,7 +111,6 @@ export default function Home() {
           )}
         </div>
 
-        {/* Action Sidebar (4 columns)[cite: 15] */}
         <Sidebar />
       </main>
 
