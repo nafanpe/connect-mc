@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Copy, Check, MessageSquare, ThumbsUp, Server, Activity } from 'lucide-react';
+import Image from 'next/image';
 
 export default function ServerCard({ server, rank, onVote, isVoting }) {
   const [copied, setCopied] = useState(false);
@@ -99,9 +100,21 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
                 href={server.discord_link}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 text-[#5865F2] bg-[#5865F2]/10 border border-[#5865F2]/30 hover:border-[#5865F2] px-2.5 py-1 rounded font-mono font-semibold transition-colors"
+                className="group flex items-center gap-1.5 text-[#5865F2] bg-[#5865F2]/10 border border-[#5865F2]/30 hover:border-[#5865F2] px-2.5 py-1 rounded font-mono font-semibold transition-colors"
               >
-                <MessageSquare size={14} />
+                <span 
+                  className="w-[14px] h-[14px] bg-current opacity-80 group-hover:opacity-100 transition-opacity"
+                  style={{
+                    WebkitMaskImage: "url('/discord-logo.svg')",
+                    WebkitMaskSize: "contain",
+                    WebkitMaskRepeat: "no-repeat",
+                    WebkitMaskPosition: "center",
+                    maskImage: "url('/discord-logo.svg')",
+                    maskSize: "contain",
+                    maskRepeat: "no-repeat",
+                    maskPosition: "center"
+                  }}
+                />
                 <span className="text-[10px] uppercase">Discord</span>
               </a>
             )}
