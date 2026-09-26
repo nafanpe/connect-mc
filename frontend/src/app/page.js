@@ -23,6 +23,7 @@ export default function Home() {
     try {
       setLoading(true);
       const res = await serverAPI.getAll();
+      console.log(res)
       setServers(res.data.servers || []);
     } catch (err) {
       console.error('Failed to load servers:', err);
