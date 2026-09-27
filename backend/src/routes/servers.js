@@ -226,7 +226,7 @@ router.post('/:id/vote', authenticate, async (req, res) => {
         `, [serverId, userId, voterIp])
 
         if(recentVote.rows.length > 0){
-            return res.status(429).json({error: "A vote for this server was already recorded from this account/network in the last 24 hours."})
+            return res.status(429).json({error: "You can vote once in 24hrs."})
         }
 
         await pool.query(`
