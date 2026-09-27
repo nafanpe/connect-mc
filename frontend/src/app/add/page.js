@@ -7,7 +7,7 @@ import Cookies from 'js-cookie';
 import { 
   Server, Globe, Hash, MessageSquare, AlignLeft, 
   CheckSquare, Square, Save, X, Activity, 
-  Link as LinkIcon, ShieldCheck, Unlock, Gamepad2
+  Link as LinkIcon, ShieldCheck, Unlock, EyeOff
 } from 'lucide-react';
 import { Youtube } from "@mynaui/icons-react";
 import { serverAPI } from '@/services/apiService';
@@ -44,6 +44,7 @@ function ServerForm() {
     description: '',
     cracked: false,
     whitelist: false,
+    hide_ip: false,
     gamemodes: []
   });
 
@@ -75,6 +76,7 @@ function ServerForm() {
           description: serverToEdit.description || '',
           cracked: serverToEdit.cracked || false,
           whitelist: serverToEdit.whitelist || false,
+          hide_ip: serverToEdit.hide_ip || false,
           gamemodes: serverToEdit.gamemodes || []
         });
         
@@ -162,8 +164,6 @@ function ServerForm() {
 
   return (
     <main className="flex-1 max-w-7xl mx-auto w-full px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
-      
-      {/* Left Column: Form */}
       <div className="lg:col-span-8">
         
         <div className="mb-8">
@@ -183,7 +183,6 @@ function ServerForm() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           
-          {/* Server Name */}
           <div className="space-y-1.5">
             <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono flex justify-between items-center">
               <span className="flex items-center gap-2">Server Name <span className="text-[#3ca44a] bg-[#3ca44a]/10 px-1.5 py-0.5 rounded">*REQUIRED</span></span>
@@ -206,7 +205,6 @@ function ServerForm() {
             </div>
           </div>
 
-          {/* IP and Port Row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono flex justify-between items-center">
@@ -249,7 +247,6 @@ function ServerForm() {
             </div>
           </div>
 
-          {/* Minecraft Edition Selector */}
           <div className="space-y-2 pt-2">
             <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono flex items-center gap-2">
               Minecraft Edition & Protocol <span className="text-[#00a355] bg-[#f59e0b]/10 px-1.5 py-0.5 rounded">*REQUIRED</span>
@@ -296,7 +293,6 @@ function ServerForm() {
             </div>
           </div>
 
-          {/* Access Features (Cracked & Whitelist) */}
           <div className="space-y-2 pt-2">
             <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono">
               Server Access Limitations
@@ -324,7 +320,11 @@ function ServerForm() {
               </div>
 
               <div 
-                onClick={() => setFormData(prev => ({ ...prev, whitelist: !prev.whitelist }))}
+                onClick={() => setFormData(prev => ({ 
+                  ...prev, 
+                  whitelist: !prev.whitelist,
+                  hide_ip: !prev.whitelist ? prev.hide_ip : false 
+                }))}
                 className={`cursor-pointer border rounded p-4 flex items-start gap-3 transition-all ${
                   formData.whitelist 
                     ? 'bg-[#93000a]/20 border-[#e53935] shadow-[inset_0_0_0_1px_#e53935]' 
@@ -343,10 +343,32 @@ function ServerForm() {
                 </div>
               </div>
 
+              {/* Conditional Hide IP Block */}
+              {formData.whitelist && (
+                <div 
+                  onClick={() => setFormData(prev => ({ ...prev, hide_ip: !prev.hide_ip }))}
+                  className={`cursor-pointer border rounded p-4 flex items-start gap-3 transition-all sm:col-span-2 ${
+                    formData.hide_ip 
+                      ? 'bg-[#ca8100]/10 border-[#f59e0b] shadow-[inset_0_0_0_1px_#f59e0b]' 
+                      : 'bg-[#1b1c20] border-[#2d3038] hover:border-[#9ca3af]'
+                  }`}
+                >
+                  <div className={`mt-0.5 ${formData.hide_ip ? 'text-[#f59e0b]' : 'text-[#2d3038]'}`}>
+                    {formData.hide_ip ? <CheckSquare size={18} /> : <Square size={18} />}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <EyeOff size={14} className={formData.hide_ip ? 'text-[#f59e0b]' : 'text-[#9ca3af]'} />
+                      <h4 className="font-bold text-[#f3f4f6]">Hide IP Address</h4>
+                    </div>
+                    <p className="text-[11px] text-[#9ca3af]">Mask the server IP on the public list. Players must join your Discord to get whitelisted and view the address.</p>
+                  </div>
+                </div>
+              )}
+
             </div>
           </div>
 
-          {/* Gamemodes Tags Grid - Updated UI label */}
           <div className="space-y-3 pt-2">
             <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono flex justify-between items-center">
               <span className="flex items-center gap-2">Gamemodes</span>
@@ -373,7 +395,6 @@ function ServerForm() {
             </div>
           </div>
 
-          {/* Social Links Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono">
@@ -433,7 +454,6 @@ function ServerForm() {
             </div>
           </div>
 
-          {/* Description */}
           <div className="space-y-1.5 pt-2">
             <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono flex justify-between items-center mb-1">
               <span>Server Description</span>
@@ -445,7 +465,7 @@ function ServerForm() {
               <textarea
                 name="description"
                 rows={5}
-                maxLength={400}
+                maxLength={1000}
                 value={formData.description}
                 onChange={handleChange}
                 className="w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-3 pl-9 pr-4 text-sm text-[#f3f4f6] focus:outline-none focus:border-[#3ca44a] transition-colors resize-y"
@@ -454,11 +474,10 @@ function ServerForm() {
             </div>
             <div className="flex justify-between items-center text-[10px] font-mono text-[#2d3038]">
               <span>Plain text description outlining your server features.</span>
-              <span>{formData.description.length} / 400 chars</span>
+              <span>{formData.description.length} / 1000 chars</span>
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-between border-t border-[#2d3038] pt-6 mt-6">
             <button
               type="button"
@@ -480,10 +499,7 @@ function ServerForm() {
 
         </form>
       </div>
-
-      {/* Right Column: Sidebar Left Empty as per your original file */}
       <aside className="lg:col-span-4 space-y-6 pt-4 lg:pt-14"></aside>
-
     </main>
   );
 }

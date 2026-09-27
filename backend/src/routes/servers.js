@@ -1,7 +1,6 @@
 import express from 'express'
 import pool from '../db.js'
 import authenticate from '../middleware/auth.js'
-import crypto from 'crypto';
 
 const router = express.Router()
 
@@ -13,7 +12,6 @@ const VALID_GAMEMODES = [
     "oneblock", "modded survival"
 ];
 
-// Helper to sanitize incoming arrays
 const parseGamemodes = (inputArray) => {
     if (!Array.isArray(inputArray)) return [];
     return inputArray
@@ -36,7 +34,7 @@ router.post('/', authenticate, async (req, res) => {
     const userId = req.user.id;
     const { 
         name, ip_address, port, description, discord_link, edition,
-        website_link, youtube_link, cracked, whitelist, gamemodes 
+        website_link, youtube_link, cracked, whitelist, hide_ip, gamemodes 
     } = req.body;
 
     if (!name || !ip_address) {
@@ -46,6 +44,10 @@ router.post('/', authenticate, async (req, res) => {
     const safeGamemodes = parseGamemodes(gamemodes);
     const isCracked = cracked === true || cracked === 'true';
     const isWhitelist = whitelist === true || whitelist === 'true';
+    
+    // Security: Only allow hide_ip if the server is actually whitelisted
+    const isHideIpRequested = hide_ip === true || hide_ip === 'true';
+    const finalHideIp = isWhitelist ? isHideIpRequested : false;
     
     let cleanIp = ip_address.trim();
     let finalPort = port || 25565;
@@ -57,18 +59,16 @@ router.post('/', authenticate, async (req, res) => {
 
     let initialStatus = 'offline';
     let initialPlayers = 0;
-    let fetchedMotd = null;
+    let fetchedMotd = null; 
     
     const type = edition === "bedrock" ? "bedrock" : "java";
     
     try {
         const pingResponse = await fetch(`https://api.mcstatus.io/v2/status/${type}/${cleanIp}:${finalPort}`);
         const data = await pingResponse.json();
-        
         if (data.online) {
             initialStatus = 'online';
             initialPlayers = data.players?.online || 0;
-            // Grab the pre-formatted HTML MOTD from the API
             fetchedMotd = data.motd?.html || data.motd?.clean || null; 
         }
     } catch (pingError) {
@@ -79,13 +79,13 @@ router.post('/', authenticate, async (req, res) => {
         const newServer = await pool.query(
             `INSERT INTO servers (
                 user_id, name, ip_address, port, description, discord_link, edition, status, players_online,
-                website_link, youtube_link, motd, cracked, whitelist, gamemodes
+                website_link, youtube_link, motd, cracked, whitelist, hide_ip, gamemodes
              )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
              RETURNING *`,
             [
                 userId, name, cleanIp, finalPort, description, discord_link, edition, initialStatus, initialPlayers,
-                website_link || null, youtube_link || null, fetchedMotd, isCracked, isWhitelist, safeGamemodes
+                website_link || null, youtube_link || null, fetchedMotd, isCracked, isWhitelist, finalHideIp, safeGamemodes
             ]
         );
 
@@ -102,7 +102,7 @@ router.put('/:id', authenticate, async (req, res) => {
     const serverId = req.params.id
     const { 
         name, ip_address, port, description, discord_link, edition,
-        website_link, youtube_link, cracked, whitelist, gamemodes 
+        website_link, youtube_link, cracked, whitelist, hide_ip, gamemodes 
     } = req.body;
 
     if (!name || !ip_address) {
@@ -112,6 +112,9 @@ router.put('/:id', authenticate, async (req, res) => {
     const safeGamemodes = parseGamemodes(gamemodes);
     const isCracked = cracked === true || cracked === 'true';
     const isWhitelist = whitelist === true || whitelist === 'true';
+    
+    const isHideIpRequested = hide_ip === true || hide_ip === 'true';
+    const finalHideIp = isWhitelist ? isHideIpRequested : false;
 
     let cleanIp = ip_address.trim();
     let finalPort = port || 25565;
@@ -121,7 +124,6 @@ router.put('/:id', authenticate, async (req, res) => {
         finalPort = parseInt(parts[1], 10);
     }
     
-    // Re-ping the server to grab the latest MOTD during an update
     let fetchedMotd = null;
     const type = edition === "bedrock" ? "bedrock" : "java";
     try {
@@ -145,14 +147,16 @@ router.put('/:id', authenticate, async (req, res) => {
                 edition = $6,
                 website_link = $7,
                 youtube_link = $8,
-                motd = COALESCE($9, motd), -- Only update MOTD if the ping was successful
+                motd = COALESCE($9, motd),
                 cracked = $10,
                 whitelist = $11,
-                gamemodes = $12
-            WHERE id = $13 AND user_id = $14`,
+                hide_ip = $12,
+                gamemodes = $13
+            WHERE id = $14 AND user_id = $15`,
             [
                 name, cleanIp, finalPort, description, discord_link, edition, 
-                website_link || null, youtube_link || null, fetchedMotd, isCracked, isWhitelist, safeGamemodes,
+                website_link || null, youtube_link || null, fetchedMotd, 
+                isCracked, isWhitelist, finalHideIp, safeGamemodes,
                 serverId, userId
             ]
         )
@@ -168,81 +172,108 @@ router.put('/:id', authenticate, async (req, res) => {
     }
 });
 
-// to delete a server
+// Admin/Cron Route: Smart Sync for statuses, player counts, and MOTDs
+router.get('/sync', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT id, ip_address, port, edition FROM servers');
+        const servers = result.rows;
+        let updatedCount = 0;
+
+        for (const server of servers) {
+            const isBedrock = server.edition === 'bedrock';
+            let primaryType = isBedrock ? 'bedrock' : 'java';
+            let primaryPort = server.port || (isBedrock ? 19132 : 25565);
+
+            const checkStatus = async (type, port) => {
+                try {
+                    const response = await fetch(`https://api.mcstatus.io/v2/status/${type}/${server.ip_address}:${port}`);
+                    const data = await response.json();
+                    if (data.online) {
+                        return {
+                            online: true,
+                            players: data.players?.online || 0,
+                            motd: data.motd?.html || data.motd?.clean || null
+                        };
+                    }
+                } catch (e) {}
+                return { online: false, players: 0, motd: null };
+            };
+
+            let status = await checkStatus(primaryType, primaryPort);
+
+            if ((server.edition === 'crossplay' || server.edition === 'both') && (!status.online || !status.motd)) {
+                const secondaryType = primaryType === 'java' ? 'bedrock' : 'java';
+                const secondaryPort = primaryType === 'java' ? 19132 : 25565;
+                const secondaryStatus = await checkStatus(secondaryType, secondaryPort);
+                
+                if (secondaryStatus.online && (secondaryStatus.motd || !status.online)) {
+                    status = secondaryStatus;
+                }
+            }
+
+            if (status.online) {
+                await pool.query(
+                    `UPDATE servers SET motd = COALESCE($1, motd), status = 'online', players_online = $2 WHERE id = $3`,
+                    [status.motd, status.players, server.id]
+                );
+                updatedCount++;
+            } else {
+                await pool.query(
+                    `UPDATE servers SET status = 'offline', players_online = 0 WHERE id = $1`,
+                    [server.id]
+                );
+            }
+        }
+        res.json({ message: `Successfully synced ${updatedCount} out of ${servers.length} servers.` });
+    } catch (error) {
+        console.error("Sync error:", error);
+        res.status(500).json({ error: "Failed to run server sync." });
+    }
+});
+
 router.delete('/:id', authenticate, async (req, res) => {
     const userId = req.user.id
     const serverId = req.params.id
 
     try {
-        const response = await pool.query(`
-            delete from servers
-            where id = $1 and user_id = $2`,
-            [serverId, userId]
-        )
-
-        if (response.rowCount === 0) {
-            return res.status(403).json({ error: "Unauthorized or server not found." })
-        }
-
+        const response = await pool.query(`delete from servers where id = $1 and user_id = $2`, [serverId, userId])
+        if (response.rowCount === 0) return res.status(403).json({ error: "Unauthorized or server not found." })
         res.json({ message: "Successfully deleted the server." })
     } catch (error) {
-        console.error("error: ", error)
         res.status(500).json({ error: "Failed to delete the server." })
     }
 })
 
-// get specific user's server in dashboard
 router.get('/me', authenticate, async (req, res) => {
     const userId = req.user.id
-
     try {
-        const result = await pool.query(`
-            select * from servers
-            where user_id = $1`,
-            [userId]
-        )
-
+        const result = await pool.query(`select * from servers where user_id = $1`, [userId])
         res.json({server: result.rows})
     } catch (error) {
-        console.error("error: ", error)
         res.status(500).json({ error: "Failed to get server details." })
     }
 })
 
-// vote for a server
 router.post('/:id/vote', authenticate, async (req, res) => {
     const serverId = req.params.id
     const userId = req.user.id
-
     const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
     const voterIp = rawIp ? rawIp.split(',')[0].trim() : req.socket.remoteAddress;
 
     try {
         const recentVote = await pool.query(`
-            select id from server_votes
-            where server_id = $1
-            and (user_id = $2 or voter_ip = $3 )
+            select id from server_votes where server_id = $1 and (user_id = $2 or voter_ip = $3)
             and created_at > now() - interval '24 hours'
         `, [serverId, userId, voterIp])
 
         if(recentVote.rows.length > 0){
-            return res.status(429).json({error: "You can vote once in 24hrs."})
+            return res.status(429).json({error: "A vote for this server was already recorded from this account/network in the last 24 hours."})
         }
 
-        await pool.query(`
-            update servers set votes = votes + 1 where id = $1`,
-            [serverId]
-        )
-
-        await pool.query(`
-            insert into server_votes (server_id, user_id, voter_ip)
-            values ($1, $2, $3)`,
-            [serverId, userId, voterIp]
-        )
-
+        await pool.query(`update servers set votes = votes + 1 where id = $1`, [serverId])
+        await pool.query(`insert into server_votes (server_id, user_id, voter_ip) values ($1, $2, $3)`, [serverId, userId, voterIp])
         res.status(200).json({ message: "Vote cast successfully!" })
     } catch (error) {
-        console.error("vote error: ", error)
         res.status(500).json({error: "Failed to vote."})
     }
 })
