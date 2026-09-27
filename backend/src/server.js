@@ -8,6 +8,7 @@ import './pingWorker.js'
 
 import authRoutes from './routes/auth.js'
 import serversRoute from './routes/servers.js'
+import adminRoute from './routes/admin.js'
 
 const app = express()
 app.set('trust proxy', 1)
@@ -32,6 +33,7 @@ app.use(express.json())
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/servers', serversRoute)
+app.use('/api/admin', adminRoute)
 
 // test route
 app.get('/api/health', async (req, res) => {
