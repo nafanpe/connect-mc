@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Copy, Check, ThumbsUp, Server, Activity, Lock } from 'lucide-react';
+import { ExternalLink } from "@mynaui/icons-react";
 import Link from 'next/link';
 
 export default function ServerCard({ server, rank, onVote, isVoting }) {
@@ -31,6 +32,8 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
         ? 'border-[#f59e0b]/50 hover:border-[#f59e0b]' 
         : 'border-[#2d3038] hover:border-[#3ca44a]/50'
     }`}>
+
+      <ExternalLink className='absolute right-4 top-3 ' size={14} color='#06c9bd' />
       
       <div className="flex items-start gap-4 min-w-0 flex-1">
         
