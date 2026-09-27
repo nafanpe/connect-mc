@@ -36,34 +36,37 @@ router.post('/broadcast', async (req, res) => {
             return res.status(404).json({ error: "No users found to email." });
         }
 
-        let successCount = 0;
-        let failCount = 0;
-
-        // 3. Loop through and send emails individually
-        for (const email of userEmails) {
-            try {
-                await transporter.sendMail({
-                    from: `"ConnectMC Admin" <${process.env.EMAIL_USER}>`,
-                    to: email,
-                    subject: subject,
-                    html: htmlContent
-                });
-                successCount++;
-                
-                // Add a tiny 100ms delay to prevent rate-limiting from your email provider
-                await new Promise(resolve => setTimeout(resolve, 100)); 
-            } catch (err) {
-                console.error(`Failed to send to ${email}:`, err);
-                failCount++;
-            }
-        }
-
+        // 1. RESPOND IMMEDIATELY TO POSTMAN
         res.status(200).json({ 
-            message: "Broadcast complete!", 
-            totalAttempted: userEmails.length,
-            successCount, 
-            failCount 
+            message: "Broadcast started! Emails are being sent in the background.", 
+            totalAttempted: userEmails.length
         });
+
+        // 2. PROCESS EMAILS IN THE BACKGROUND
+        // We wrap the loop in a self-executing async function so it doesn't block the response
+        (async () => {
+            let successCount = 0;
+            let failCount = 0;
+            
+            for (const email of userEmails) {
+                try {
+                    await transporter.sendMail({
+                        from: `"ConnectMC Admin" <${process.env.EMAIL_USER}>`,
+                        to: email,
+                        subject: subject,
+                        html: htmlContent
+                    });
+                    successCount++;
+                    
+                    // Increased delay to 500ms to be extra safe against Gmail rate limits
+                    await new Promise(resolve => setTimeout(resolve, 500)); 
+                } catch (err) {
+                    console.error(`Failed to send to ${email}:`, err);
+                    failCount++;
+                }
+            }
+            console.log(`✅ Broadcast complete. Sent: ${successCount}, Failed: ${failCount}`);
+        })();
 
     } catch (error) {
         console.error("Broadcast Error:", error);
