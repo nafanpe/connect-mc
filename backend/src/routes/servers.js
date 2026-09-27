@@ -96,6 +96,93 @@ router.post('/', authenticate, async (req, res) => {
     }
 });
 
+// user's server to show in dashboard
+router.get('/me', authenticate, async (req, res) => {
+    const userId = req.user.id
+    try {
+        const result = await pool.query(`select * from servers where user_id = $1`, [userId])
+        res.json({server: result.rows})
+    } catch (error) {
+        res.status(500).json({ error: "Failed to get server details." })
+    }
+})
+
+// Admin/Cron Route: Smart Sync for statuses, player counts, and MOTDs
+router.get('/sync', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT id, ip_address, port, edition FROM servers');
+        const servers = result.rows;
+        let updatedCount = 0;
+
+        for (const server of servers) {
+            const isBedrock = server.edition === 'bedrock';
+            let primaryType = isBedrock ? 'bedrock' : 'java';
+            let primaryPort = server.port || (isBedrock ? 19132 : 25565);
+
+            const checkStatus = async (type, port) => {
+                try {
+                    const response = await fetch(`https://api.mcstatus.io/v2/status/${type}/${server.ip_address}:${port}`);
+                    const data = await response.json();
+                    if (data.online) {
+                        return {
+                            online: true,
+                            players: data.players?.online || 0,
+                            motd: data.motd?.html || data.motd?.clean || null
+                        };
+                    }
+                } catch (e) {}
+                return { online: false, players: 0, motd: null };
+            };
+
+            let status = await checkStatus(primaryType, primaryPort);
+
+            if ((server.edition === 'crossplay' || server.edition === 'both') && (!status.online || !status.motd)) {
+                const secondaryType = primaryType === 'java' ? 'bedrock' : 'java';
+                const secondaryPort = primaryType === 'java' ? 19132 : 25565;
+                const secondaryStatus = await checkStatus(secondaryType, secondaryPort);
+                
+                if (secondaryStatus.online && (secondaryStatus.motd || !status.online)) {
+                    status = secondaryStatus;
+                }
+            }
+
+            if (status.online) {
+                await pool.query(
+                    `UPDATE servers SET motd = COALESCE($1, motd), status = 'online', players_online = $2 WHERE id = $3`,
+                    [status.motd, status.players, server.id]
+                );
+                updatedCount++;
+            } else {
+                await pool.query(
+                    `UPDATE servers SET status = 'offline', players_online = 0 WHERE id = $1`,
+                    [server.id]
+                );
+            }
+        }
+        res.json({ message: `Successfully synced ${updatedCount} out of ${servers.length} servers.` });
+    } catch (error) {
+        console.error("Sync error:", error);
+        res.status(500).json({ error: "Failed to run server sync." });
+    }
+});
+
+// get single server by id
+router.get('/:id', async (req, res) => {
+    try {
+        const serverId = req.params.id;
+        const server = await pool.query('SELECT * FROM servers WHERE id = $1', [serverId]);
+        
+        if (server.rows.length === 0) {
+            return res.status(404).json({ error: "Server not found." });
+        }
+        
+        res.status(200).json({ server: server.rows[0] });
+    } catch (error) {
+        console.error("Error fetching server:", error);
+        res.status(500).json({ error: "Failed to fetch server details." });
+    }
+});
+
 // to update server details
 router.put('/:id', authenticate, async (req, res) => {
     const userId = req.user.id
@@ -172,65 +259,6 @@ router.put('/:id', authenticate, async (req, res) => {
     }
 });
 
-// Admin/Cron Route: Smart Sync for statuses, player counts, and MOTDs
-router.get('/sync', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT id, ip_address, port, edition FROM servers');
-        const servers = result.rows;
-        let updatedCount = 0;
-
-        for (const server of servers) {
-            const isBedrock = server.edition === 'bedrock';
-            let primaryType = isBedrock ? 'bedrock' : 'java';
-            let primaryPort = server.port || (isBedrock ? 19132 : 25565);
-
-            const checkStatus = async (type, port) => {
-                try {
-                    const response = await fetch(`https://api.mcstatus.io/v2/status/${type}/${server.ip_address}:${port}`);
-                    const data = await response.json();
-                    if (data.online) {
-                        return {
-                            online: true,
-                            players: data.players?.online || 0,
-                            motd: data.motd?.html || data.motd?.clean || null
-                        };
-                    }
-                } catch (e) {}
-                return { online: false, players: 0, motd: null };
-            };
-
-            let status = await checkStatus(primaryType, primaryPort);
-
-            if ((server.edition === 'crossplay' || server.edition === 'both') && (!status.online || !status.motd)) {
-                const secondaryType = primaryType === 'java' ? 'bedrock' : 'java';
-                const secondaryPort = primaryType === 'java' ? 19132 : 25565;
-                const secondaryStatus = await checkStatus(secondaryType, secondaryPort);
-                
-                if (secondaryStatus.online && (secondaryStatus.motd || !status.online)) {
-                    status = secondaryStatus;
-                }
-            }
-
-            if (status.online) {
-                await pool.query(
-                    `UPDATE servers SET motd = COALESCE($1, motd), status = 'online', players_online = $2 WHERE id = $3`,
-                    [status.motd, status.players, server.id]
-                );
-                updatedCount++;
-            } else {
-                await pool.query(
-                    `UPDATE servers SET status = 'offline', players_online = 0 WHERE id = $1`,
-                    [server.id]
-                );
-            }
-        }
-        res.json({ message: `Successfully synced ${updatedCount} out of ${servers.length} servers.` });
-    } catch (error) {
-        console.error("Sync error:", error);
-        res.status(500).json({ error: "Failed to run server sync." });
-    }
-});
-
 router.delete('/:id', authenticate, async (req, res) => {
     const userId = req.user.id
     const serverId = req.params.id
@@ -241,16 +269,6 @@ router.delete('/:id', authenticate, async (req, res) => {
         res.json({ message: "Successfully deleted the server." })
     } catch (error) {
         res.status(500).json({ error: "Failed to delete the server." })
-    }
-})
-
-router.get('/me', authenticate, async (req, res) => {
-    const userId = req.user.id
-    try {
-        const result = await pool.query(`select * from servers where user_id = $1`, [userId])
-        res.json({server: result.rows})
-    } catch (error) {
-        res.status(500).json({ error: "Failed to get server details." })
     }
 })
 
@@ -267,7 +285,7 @@ router.post('/:id/vote', authenticate, async (req, res) => {
         `, [serverId, userId, voterIp])
 
         if(recentVote.rows.length > 0){
-            return res.status(429).json({error: "A vote for this server was already recorded from this account/network in the last 24 hours."})
+            return res.status(429).json({error: "You can vote once in 24 hours."})
         }
 
         await pool.query(`update servers set votes = votes + 1 where id = $1`, [serverId])

@@ -465,16 +465,15 @@ function ServerForm() {
               <textarea
                 name="description"
                 rows={5}
-                maxLength={1000}
+                maxLength={400}
                 value={formData.description}
                 onChange={handleChange}
                 className="w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-3 pl-9 pr-4 text-sm text-[#f3f4f6] focus:outline-none focus:border-[#3ca44a] transition-colors resize-y"
                 placeholder="Step into a vast custom-built fantasy universe featuring custom items, active dungeons, zero pay-to-win mechanics..."
               ></textarea>
             </div>
-            <div className="flex justify-between items-center text-[10px] font-mono text-[#2d3038]">
-              <span>Plain text description outlining your server features.</span>
-              <span>{formData.description.length} / 1000 chars</span>
+            <div className="flex justify-end items-center text-[10px] font-mono text-[#2d3038]">
+              <span>{formData.description.length} / 400 chars</span>
             </div>
           </div>
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Copy, Check, ThumbsUp, Server, Activity, Lock } from 'lucide-react';
+import Link from 'next/link';
 
 export default function ServerCard({ server, rank, onVote, isVoting }) {
   const [copied, setCopied] = useState(false);
@@ -25,7 +26,7 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
   else if (rank === 3) rankBorder = 'border-[#d97706] text-[#d97706]'; // Bronze
 
   return (
-    <div className={`bg-[#1b1c20] border shadow-[0_4px_0_0_#0c0d0e] rounded p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-5 transition-colors overflow-hidden ${
+    <div className={`relative group/card bg-[#1b1c20] border shadow-[0_4px_0_0_#0c0d0e] rounded p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-5 transition-colors overflow-hidden ${
       server.is_golden_partner 
         ? 'border-[#f59e0b]/50 hover:border-[#f59e0b]' 
         : 'border-[#2d3038] hover:border-[#3ca44a]/50'
@@ -45,9 +46,15 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
         <div className="space-y-2 min-w-0 flex-1">
           
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h3 className="font-bold text-lg text-[#f3f4f6] font-sans tracking-tight truncate max-w-[200px] sm:max-w-fit">
-              {server.name}
-            </h3>
+
+            <Link href={`/server/${server.id}`} className="focus:outline-none">
+              {/* This invisible span stretches over the entire relative parent card */}
+              <span className="absolute inset-0 z-0" aria-hidden="true" />
+              
+              <h3 className="relative z-10 font-bold text-lg text-[#f3f4f6] group-hover/card:text-[#3ca44a] transition-colors font-sans tracking-tight truncate max-w-[200px] sm:max-w-fit">
+                {server.name}
+              </h3>
+            </Link>
 
             {(edition === 'java' || edition === 'crossplay') && (
               <span className="bg-[#22242a] border border-[#2d3038] text-[#e53935] font-bold text-[9px] px-1.5 py-0.5 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
@@ -89,7 +96,7 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
             ) : (
               <button
                 onClick={handleCopyIp}
-                className={`flex items-center gap-2 bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border ${copied ? 'border-[#3ca44a] text-[#3ca44a]' : 'border-[#2d3038] text-[#9ca3af] hover:border-[#3ca44a] hover:text-[#f3f4f6]'} px-3 py-1.5 rounded font-mono transition-all group max-w-full overflow-hidden whitespace-nowrap`}
+                className={`relative z-10 flex items-center gap-2 bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border ${copied ? 'border-[#3ca44a] text-[#3ca44a]' : 'border-[#2d3038] text-[#9ca3af] hover:border-[#3ca44a] hover:text-[#f3f4f6]'} px-3 py-1.5 rounded font-mono transition-all group max-w-full overflow-hidden whitespace-nowrap`}
                 title="Click to copy IP"
               >
                 {copied ? <Check size={14} /> : <Copy size={14} className="opacity-70 group-hover:opacity-100 shrink-0" />}
@@ -97,12 +104,12 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
               </button>
             )}
 
-            {server.discord_link && (
+            {/* {server.discord_link && (
               <a
                 href={server.discord_link}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center gap-1.5 text-[#5865F2] bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] hover:border-[#5865F2] px-3 py-1.5 rounded font-mono font-semibold transition-colors whitespace-nowrap"
+                className="relative z-10 group flex items-center gap-1.5 text-[#5865F2] bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] hover:border-[#5865F2] px-3 py-1.5 rounded font-mono font-semibold transition-colors whitespace-nowrap"
               >
                 <span 
                   className="w-[14px] h-[14px] bg-current opacity-80 group-hover:opacity-100 transition-opacity shrink-0"
@@ -119,7 +126,7 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
                 />
                 <span className="text-[10px] uppercase tracking-wide mt-px">Discord</span>
               </a>
-            )}
+            )} */}
           </div>
         </div>
       </div>
@@ -128,7 +135,7 @@ export default function ServerCard({ server, rank, onVote, isVoting }) {
         <button
           onClick={() => onVote(server.id)}
           disabled={isVoting}
-          className="w-full sm:w-auto cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
+          className="relative z-10 w-full sm:w-auto cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
         >
           {isVoting ? (
             <Activity size={16} className="animate-spin shrink-0" />

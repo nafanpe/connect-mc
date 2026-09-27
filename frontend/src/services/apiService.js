@@ -7,11 +7,11 @@ export const authAPI = {
 
 export const serverAPI = {
     getAll: () => axiosInstance.get('/servers'),
+    getById: (id) => axiosInstance.get(`/servers/${id}`),
     create: (data) => axiosInstance.post('/servers', data),
     updateServer: (id, data) => axiosInstance.put(`/servers/${id}`, data),
     deleteServer: (id) => axiosInstance.delete(`/servers/${id}`),
     getMe: () => axiosInstance.get(`/servers/me`),
     voteServer: (id) => axiosInstance.post(`/servers/${id}/vote`),
-
 }
 
