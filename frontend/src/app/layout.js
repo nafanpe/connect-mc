@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 export const metadata = {
   metadataBase: new URL('https://connectmc.in'),
   title: {
-    default: "Best Kerala Minecraft Servers | Mallu SMP & MCPE Directory - ConnectMC",
-    template: "%s | ConnectMC"
+    default: "Best Kerala Minecraft Servers | Mallu SMP - Connect MC",
+    template: "%s | Connect MC"
   },
   description: "Find, vote, and join the top multiplayer Minecraft servers in Kerala. Discover the best Mallu SMPs, Java & Bedrock crossplay, lifesteal, and survival networks.",
   keywords: [
@@ -40,10 +40,10 @@ export const metadata = {
     },
   },
   openGraph: {
-    title: "Best Kerala Minecraft Servers | ConnectMC",
+    title: "Best Mallu Minecraft Servers | Connect MC",
     description: "Find, vote, and join the top multiplayer Minecraft servers across Kerala. Discover Mallu SMPs, survival, and minigame networks.",
     url: '/',
-    siteName: "ConnectMC",
+    siteName: "Connect MC",
     locale: 'en_IN',
     type: 'website',
     images: [
@@ -51,7 +51,7 @@ export const metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: 'ConnectMC - Kerala Minecraft Server Directory Banner',
+        alt: 'Connect MC - Kerala Minecraft Server Directory Banner',
       }
     ],
   },
