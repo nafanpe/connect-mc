@@ -10,4 +10,3 @@ export default function robots() {
     sitemap: 'https://connectmc.in/sitemap.xml',
   }
 }
-}
