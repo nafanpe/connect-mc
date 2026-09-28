@@ -91,7 +91,10 @@ const jsonLd = {
   "inLanguage": ["en", "ml"],
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://connectmc.in/?q={search_term_string}",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "https://connectmc.in/?q={search_term_string}"
+    },
     "query-input": "required name=search_term_string"
   },
   "publisher": {
