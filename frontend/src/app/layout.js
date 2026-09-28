@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata = {
   metadataBase: new URL('https://connectmc.in'),
   title: {
-    default: "Best Kerala Minecraft Servers | Mallu SMP - Connect MC",
+    default: "Best Kerala Minecraft Servers | Mallu SMP & MCPE Directory - Connect MC",
     template: "%s | Connect MC"
   },
   description: "Find, vote, and join the top multiplayer Minecraft servers in Kerala. Discover the best Mallu SMPs, Java & Bedrock crossplay, lifesteal, and survival networks.",
