@@ -21,26 +21,21 @@ export const metadata = {
   },
   description: "Connect MC is Kerala's #1 Minecraft server list. Find, vote, and join the best Mallu SMPs, lifesteal, survival, bedwars, anarchy, and crossplay servers. Browse Java & Bedrock (MCPE) servers from India with live player counts and easy IP copy.",
   keywords: [
-    // Brand
     "ConnectMC", "Connect MC", "connectmc.in",
-    // Core Kerala/India terms
     "Kerala Minecraft servers", "Kerala Minecraft server list",
     "Malayalam Minecraft servers", "Mallu Minecraft servers",
     "Mallu SMP", "Mallu SMP IP", "Mallu SMP server",
     "Indian Minecraft servers", "Minecraft server list India",
     "India Minecraft server", "best Indian Minecraft server",
-    // Edition-specific
     "MCPE Kerala", "MCPE server India", "Minecraft PE server Kerala",
     "Bedrock server Kerala", "Bedrock server India",
     "Java server Kerala", "Java Minecraft server India",
     "crossplay Minecraft server India",
-    // Gamemode-specific long tails
     "Kerala SMP", "Kerala SMP server", "Kerala survival server",
     "Kerala lifesteal server", "Kerala bedwars server",
     "Kerala anarchy server", "Kerala skyblock server",
     "Kerala pvp server", "Kerala creative server",
     "Malayalam SMP", "Malayalam lifesteal server",
-    // Generic discovery
     "Minecraft server directory", "Minecraft server finder",
     "best Minecraft servers 2026", "top Minecraft servers India",
     "free Minecraft server list", "vote Minecraft server",
@@ -116,13 +111,11 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
+      <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-      </head>
-      <body className="min-h-full flex flex-col">
         <ToastProvider>
           {children}
         </ToastProvider>
