@@ -23,8 +23,7 @@ async function getServer(id) {
 }
 
 export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const server = await getServer(id);
+  const server = await getServer(params.id);
   if (!server) return { title: 'Server Not Found | Connect MC' };
 
   return {
@@ -34,8 +33,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ServerDetailPage({ params }) {
-  const { id } = await params;
-  const server = await getServer(id);
+  const server = await getServer(params.id);
 
   if (!server) {
     notFound();
