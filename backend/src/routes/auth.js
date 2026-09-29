@@ -6,23 +6,15 @@ import rateLimit from 'express-rate-limit'
 import { createRequire } from 'module'
 import { promises as dns } from 'dns'
 import crypto from 'crypto'
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 import dotenv from 'dotenv'
 dotenv.config()
 
 const require = createRequire(import.meta.url)
 const disposableDomains = new Set(require('disposable-email-domains'))
+const resend = new Resend(process.env.RESEND_API_KEY)
 
 const router = express.Router()
-
-// ─── Email transporter (reuse same Gmail setup as admin) ──────────────────────
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
-})
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
 const registerLimiter = rateLimit({
@@ -57,8 +49,8 @@ function generateToken() {
 
 async function sendVerificationEmail(email, token) {
     const verifyUrl = `${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/verify-email?token=${token}`
-    await transporter.sendMail({
-        from: `"ConnectMC" <${process.env.EMAIL_USER}>`,
+    await resend.emails.send({
+        from: 'ConnectMC <noreply@connectmc.in>',
         to: email,
         subject: 'Verify your ConnectMC account',
         html: `
