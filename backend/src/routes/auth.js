@@ -95,24 +95,25 @@ router.post('/register', registerLimiter, async (req, res) => {
     try {
         const saltRounds = 10
         const hashedPassword = await bcrypt.hash(password, saltRounds)
-        const verificationToken = generateToken()
-        const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        // EMAIL VERIFICATION DISABLED — auto-verify all new accounts
+        // const verificationToken = generateToken()
+        // const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
 
         const newUser = await pool.query(`
-            INSERT INTO users (name, email, password_hash, verification_token, verification_token_expires)
-            VALUES ($1, $2, $3, $4, $5)
+            INSERT INTO users (name, email, password_hash, email_verified)
+            VALUES ($1, $2, $3, true)
             RETURNING id, name, email, created_at`,
-            [name, email, hashedPassword, verificationToken, tokenExpires]
+            [name, email, hashedPassword]
         )
 
-        // Send verification email in background
-        sendVerificationEmail(email, verificationToken).catch(err =>
-            console.error('Verification email failed:', err)
-        )
+        // EMAIL VERIFICATION DISABLED — not sending verification email
+        // sendVerificationEmail(email, verificationToken).catch(err =>
+        //     console.error('Verification email failed:', err)
+        // )
 
         res.status(201).json({
             user: newUser.rows[0],
-            message: "Account created! Please check your email to verify your account before voting."
+            message: "Account created! You can now log in."
         })
 
     } catch (error) {
@@ -124,60 +125,61 @@ router.post('/register', registerLimiter, async (req, res) => {
     }
 })
 
+// EMAIL VERIFICATION DISABLED — routes below are kept but disabled
 // ─── Verify Email ─────────────────────────────────────────────────────────────
-router.get('/verify/:token', async (req, res) => {
-    const { token } = req.params
-    try {
-        const result = await pool.query(`
-            UPDATE users
-            SET email_verified = true, verification_token = NULL, verification_token_expires = NULL
-            WHERE verification_token = $1
-              AND verification_token_expires > now()
-            RETURNING id, email
-        `, [token])
-
-        if (result.rowCount === 0) {
-            return res.status(400).json({ error: "Invalid or expired verification link." })
-        }
-
-        res.redirect(`${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/login?verified=1`)
-    } catch (error) {
-        console.error("Verification error:", error)
-        res.status(500).json({ error: "Verification failed." })
-    }
-})
+// router.get('/verify/:token', async (req, res) => {
+//     const { token } = req.params
+//     try {
+//         const result = await pool.query(`
+//             UPDATE users
+//             SET email_verified = true, verification_token = NULL, verification_token_expires = NULL
+//             WHERE verification_token = $1
+//               AND verification_token_expires > now()
+//             RETURNING id, email
+//         `, [token])
+//
+//         if (result.rowCount === 0) {
+//             return res.status(400).json({ error: "Invalid or expired verification link." })
+//         }
+//
+//         res.redirect(`${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/login?verified=1`)
+//     } catch (error) {
+//         console.error("Verification error:", error)
+//         res.status(500).json({ error: "Verification failed." })
+//     }
+// })
 
 // ─── Resend verification email ────────────────────────────────────────────────
-router.post('/resend-verification', loginLimiter, async (req, res) => {
-    const { email } = req.body
-    if (!email) return res.status(400).json({ error: "Email is required." })
-
-    try {
-        const userResult = await pool.query(
-            'SELECT id, email_verified FROM users WHERE email = $1', [email]
-        )
-        if (userResult.rows.length === 0) {
-            return res.json({ message: "If that email exists and is unverified, a new link has been sent." })
-        }
-        const user = userResult.rows[0]
-        if (user.email_verified) {
-            return res.json({ message: "This account is already verified." })
-        }
-
-        const newToken = generateToken()
-        const newExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000)
-        await pool.query(
-            'UPDATE users SET verification_token = $1, verification_token_expires = $2 WHERE email = $3',
-            [newToken, newExpiry, email]
-        )
-        sendVerificationEmail(email, newToken).catch(err =>
-            console.error('Resend verification email failed:', err)
-        )
-        res.json({ message: "If that email exists and is unverified, a new link has been sent." })
-    } catch (error) {
-        res.status(500).json({ error: "Failed to resend verification." })
-    }
-})
+// router.post('/resend-verification', loginLimiter, async (req, res) => {
+//     const { email } = req.body
+//     if (!email) return res.status(400).json({ error: "Email is required." })
+//
+//     try {
+//         const userResult = await pool.query(
+//             'SELECT id, email_verified FROM users WHERE email = $1', [email]
+//         )
+//         if (userResult.rows.length === 0) {
+//             return res.json({ message: "If that email exists and is unverified, a new link has been sent." })
+//         }
+//         const user = userResult.rows[0]
+//         if (user.email_verified) {
+//             return res.json({ message: "This account is already verified." })
+//         }
+//
+//         const newToken = generateToken()
+//         const newExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000)
+//         await pool.query(
+//             'UPDATE users SET verification_token = $1, verification_token_expires = $2 WHERE email = $3',
+//             [newToken, newExpiry, email]
+//         )
+//         sendVerificationEmail(email, newToken).catch(err =>
+//             console.error('Resend verification email failed:', err)
+//         )
+//         res.json({ message: "If that email exists and is unverified, a new link has been sent." })
+//     } catch (error) {
+//         res.status(500).json({ error: "Failed to resend verification." })
+//     }
+// })
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 router.post('/login', loginLimiter, async (req, res) => {
@@ -220,78 +222,79 @@ router.post('/login', loginLimiter, async (req, res) => {
     }
 })
 
+// GOOGLE OAUTH DISABLED — routes below are kept but disabled
 // ─── Google OAuth ─────────────────────────────────────────────────────────────
-router.get('/google', (req, res) => {
-    const params = new URLSearchParams({
-        client_id: process.env.GOOGLE_CLIENT_ID,
-        redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
-        response_type: 'code',
-        scope: 'openid email profile',
-        access_type: 'offline',
-        prompt: 'select_account'
-    })
-    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
-})
+// router.get('/google', (req, res) => {
+//     const params = new URLSearchParams({
+//         client_id: process.env.GOOGLE_CLIENT_ID,
+//         redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
+//         response_type: 'code',
+//         scope: 'openid email profile',
+//         access_type: 'offline',
+//         prompt: 'select_account'
+//     })
+//     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
+// })
 
-router.get('/google/callback', async (req, res) => {
-    const { code } = req.query
-    const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
-    const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
-
-    if (!code) {
-        return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
-    }
-
-    try {
-        // Exchange code for tokens
-        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-                code,
-                client_id: process.env.GOOGLE_CLIENT_ID,
-                client_secret: process.env.GOOGLE_CLIENT_SECRET,
-                redirect_uri: `${BACKEND_URL}/api/auth/google/callback`,
-                grant_type: 'authorization_code'
-            })
-        })
-        const tokenData = await tokenRes.json()
-
-        if (!tokenData.access_token) {
-            console.error('Google token exchange failed:', tokenData)
-            return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
-        }
-
-        // Get user info from Google
-        const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-            headers: { Authorization: `Bearer ${tokenData.access_token}` }
-        })
-        const googleUser = await userRes.json()
-
-        // Upsert user — create if not exists, update google_id if exists
-        const upsertResult = await pool.query(`
-            INSERT INTO users (name, email, google_id, email_verified)
-            VALUES ($1, $2, $3, true)
-            ON CONFLICT (email) DO UPDATE
-              SET google_id = EXCLUDED.google_id,
-                  email_verified = true
-            RETURNING id, name, email, email_verified
-        `, [googleUser.name, googleUser.email, googleUser.id])
-
-        const user = upsertResult.rows[0]
-
-        const jwtToken = jwt.sign(
-            { id: user.id, name: user.name, email: user.email, email_verified: true },
-            process.env.JWT_SECRET,
-            { expiresIn: '7d' }
-        )
-
-        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
-
-    } catch (error) {
-        console.error("Google OAuth error:", error)
-        res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
-    }
-})
+// router.get('/google/callback', async (req, res) => {
+//     const { code } = req.query
+//     const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
+//     const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
+//
+//     if (!code) {
+//         return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
+//     }
+//
+//     try {
+//         // Exchange code for tokens
+//         const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+//             method: 'POST',
+//             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+//             body: new URLSearchParams({
+//                 code,
+//                 client_id: process.env.GOOGLE_CLIENT_ID,
+//                 client_secret: process.env.GOOGLE_CLIENT_SECRET,
+//                 redirect_uri: `${BACKEND_URL}/api/auth/google/callback`,
+//                 grant_type: 'authorization_code'
+//             })
+//         })
+//         const tokenData = await tokenRes.json()
+//
+//         if (!tokenData.access_token) {
+//             console.error('Google token exchange failed:', tokenData)
+//             return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+//         }
+//
+//         // Get user info from Google
+//         const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+//             headers: { Authorization: `Bearer ${tokenData.access_token}` }
+//         })
+//         const googleUser = await userRes.json()
+//
+//         // Upsert user — create if not exists, update google_id if exists
+//         const upsertResult = await pool.query(`
+//             INSERT INTO users (name, email, google_id, email_verified)
+//             VALUES ($1, $2, $3, true)
+//             ON CONFLICT (email) DO UPDATE
+//               SET google_id = EXCLUDED.google_id,
+//                   email_verified = true
+//             RETURNING id, name, email, email_verified
+//         `, [googleUser.name, googleUser.email, googleUser.id])
+//
+//         const user = upsertResult.rows[0]
+//
+//         const jwtToken = jwt.sign(
+//             { id: user.id, name: user.name, email: user.email, email_verified: true },
+//             process.env.JWT_SECRET,
+//             { expiresIn: '7d' }
+//         )
+//
+//         res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
+//
+//     } catch (error) {
+//         console.error("Google OAuth error:", error)
+//         res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+//     }
+// })
 
 export default router

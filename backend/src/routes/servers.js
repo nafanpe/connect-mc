@@ -288,10 +288,10 @@ router.post('/:id/vote', voteLimiter, authenticate, async (req, res) => {
     // Use req.ip which respects trust proxy setting — NOT the raw header which can be spoofed
     const voterIp = req.ip;
 
-    // Only verified accounts can vote
-    if (!req.user.email_verified) {
-        return res.status(403).json({ error: "Please verify your email address before voting. Check your inbox for a verification link." })
-    }
+    // EMAIL VERIFICATION DISABLED — allow all authenticated users to vote
+    // if (!req.user.email_verified) {
+    //     return res.status(403).json({ error: "Please verify your email address before voting. Check your inbox for a verification link." })
+    // }
 
     const client = await pool.connect();
     try {

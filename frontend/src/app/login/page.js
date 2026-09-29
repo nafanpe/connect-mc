@@ -75,12 +75,14 @@ function AuthGatewayInner() {
         showToast('Login successful!', 'success');
         router.push('/');
       } else {
-        // Register — don't auto-login, show verify email notice instead
+        // EMAIL VERIFICATION DISABLED — auto-login after register
         await Promise.all([
           authAPI.register(formData),
           new Promise(resolve => setTimeout(resolve, 600))
         ]);
-        setRegistered(true);
+        // setRegistered(true); // DISABLED: skip 'check your email' screen
+        showToast('Account created! You can now log in.', 'success');
+        setIsLogin(true);
       }
     } catch (err) {
       const errorMessage = err.response?.data?.error || 'Authentication failed. Please try again.';
@@ -90,43 +92,13 @@ function AuthGatewayInner() {
     }
   };
 
-  const handleGoogleLogin = () => {
-    window.location.href = `${BACKEND_URL}/api/auth/google`;
-  };
+  // GOOGLE OAUTH DISABLED — handler kept but not called from UI
+  // const handleGoogleLogin = () => {
+  //   window.location.href = `${BACKEND_URL}/api/auth/google`;
+  // };
 
-  // Show "check your email" screen after registration
-  if (registered) {
-    return (
-      <div className="min-h-screen bg-[#121316] text-[#e3e2e7] flex flex-col selection:bg-[#3ca44a] selection:text-[#00320b]">
-        <div className="border-b border-[#2d3038] bg-[#0d0e12] px-6 py-3 flex justify-between items-center text-xs font-mono">
-          <Link href="/" className="flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] transition-colors uppercase tracking-wider">
-            <ArrowLeft size={14} /> Back to Server Directory
-          </Link>
-        </div>
-        <main className="flex-1 flex items-center justify-center p-6">
-          <div className="w-full max-w-md text-center space-y-5">
-            <div className="w-16 h-16 rounded-full bg-[#3ca44a]/10 border border-[#3ca44a]/40 flex items-center justify-center mx-auto">
-              <CheckCircle size={32} className="text-[#3ca44a]" />
-            </div>
-            <h2 className="text-xl font-black text-[#f3f4f6] font-mono uppercase tracking-wider">Check Your Email</h2>
-            <p className="text-sm text-[#9ca3af] font-sans leading-relaxed">
-              We sent a verification link to <span className="text-[#f3f4f6] font-bold">{formData.email}</span>.
-              <br />Click the link to verify your account and unlock voting.
-            </p>
-            <p className="text-xs text-[#9ca3af] font-mono">Didn&apos;t receive it? Check spam, or{' '}
-              <button
-                onClick={() => setRegistered(false)}
-                className="text-[#3ca44a] hover:underline"
-              >
-                go back
-              </button>
-            </p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  // EMAIL VERIFICATION DISABLED — 'check your email' screen is hidden
+  // if (registered) { ... }
 
   return (
     <div className="min-h-screen bg-[#121316] text-[#e3e2e7] flex flex-col selection:bg-[#3ca44a] selection:text-[#00320b]">
@@ -177,8 +149,8 @@ function AuthGatewayInner() {
             </div>
 
             <div className="p-6 space-y-4">
-              {/* Google OAuth button */}
-              <button
+              {/* GOOGLE OAUTH DISABLED — button hidden, code kept below */}
+              {/* <button
                 onClick={handleGoogleLogin}
                 type="button"
                 className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-800 font-bold text-sm py-3 rounded border border-gray-200 transition-all shadow-[0_2px_0_0_#d1d5db] active:translate-y-[2px] active:shadow-none font-sans"
@@ -187,12 +159,11 @@ function AuthGatewayInner() {
                 Continue with Google
               </button>
 
-              {/* Divider */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-[#2d3038]" />
                 <span className="text-[10px] text-[#9ca3af] font-mono uppercase tracking-widest">or</span>
                 <div className="flex-1 h-px bg-[#2d3038]" />
-              </div>
+              </div> */}
 
               {/* Email/password form */}
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -228,14 +199,15 @@ function AuthGatewayInner() {
                   </div>
                 </div>
 
-                {!isLogin && (
+                {/* EMAIL VERIFICATION DISABLED — notice hidden, code kept below */}
+                {/* {!isLogin && (
                   <div className="flex items-start gap-2 bg-[#16171b] border border-[#2d3038] rounded p-3">
                     <AlertCircle size={14} className="text-[#f59e0b] shrink-0 mt-0.5" />
                     <p className="text-[11px] text-[#9ca3af] font-mono leading-relaxed">
                       A verification email will be sent. You must verify before voting. Disposable emails are blocked.
                     </p>
                   </div>
-                )}
+                )} */}
 
                 <button type="submit" disabled={loading}
                   className="w-full mt-1 bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-5 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
