@@ -1,0 +1,42 @@
+'use client';
+
+import { useState } from 'react';
+import { Copy, Check, Lock } from 'lucide-react';
+
+export default function CopyIpButton({ ipAddress, port, hideIp }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyIp = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const fullAddress = ipAddress.includes(':') 
+      ? ipAddress 
+      : (port && port !== 25565 ? `${ipAddress}:${port}` : ipAddress);
+
+    navigator.clipboard.writeText(fullAddress);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  if (hideIp) {
+    return (
+      <div className="flex items-center gap-2 bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] text-[#f59e0b] px-3 py-1.5 rounded font-mono max-w-full overflow-hidden whitespace-nowrap">
+        <Lock size={14} className="shrink-0" />
+        <span className="font-bold truncate text-[10px] tracking-widest mt-px">IP HIDDEN - GET WHITELIST</span>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={handleCopyIp}
+      className={`relative z-10 flex items-center gap-2 bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border ${copied ? 'border-[#3ca44a] text-[#3ca44a]' : 'border-[#2d3038] text-[#9ca3af] hover:border-[#3ca44a] hover:text-[#f3f4f6]'} px-3 py-1.5 rounded font-mono transition-all group max-w-full overflow-hidden whitespace-nowrap`}
+      title="Click to copy IP"
+    >
+      {copied ? <Check size={14} /> : <Copy size={14} className="opacity-70 group-hover:opacity-100 shrink-0" />}
+      <span className="font-semibold truncate">{ipAddress}</span>
+    </button>
+  );
+}
