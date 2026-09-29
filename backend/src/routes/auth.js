@@ -3,8 +3,12 @@ import pool from '../db.js'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import rateLimit from 'express-rate-limit'
+import { createRequire } from 'module'
 import dotenv from 'dotenv'
 dotenv.config()
+
+const require = createRequire(import.meta.url)
+const disposableDomains = new Set(require('disposable-email-domains'))
 
 const router = express.Router()
 
@@ -29,6 +33,12 @@ router.post('/register', registerLimiter, async (req, res) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if(!emailRegex.test(email)){
         return res.status(400).json({error: "Invalid email format."})
+    }
+
+    // Block disposable/temporary email domains
+    const emailDomain = email.split('@')[1].toLowerCase()
+    if(disposableDomains.has(emailDomain)){
+        return res.status(400).json({error: "Temporary or disposable email addresses are not allowed. Please use a real email."})
     }
 
     try {
