@@ -55,7 +55,6 @@ router.post('/register', registerLimiter, async (req, res) => {
     }
 })
 
-
 // Rate limit on login to prevent brute force
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
