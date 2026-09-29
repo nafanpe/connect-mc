@@ -2,13 +2,23 @@ import express from 'express'
 import pool from '../db.js'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
+import rateLimit from 'express-rate-limit'
 import dotenv from 'dotenv'
 dotenv.config()
 
 const router = express.Router()
 
+// Strict rate limit on registration to prevent mass fake account creation
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 3, // max 3 registrations per hour per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many accounts created from this network. Try again in an hour." }
+})
+
 // register a user
-router.post('/register', async (req, res) => {
+router.post('/register', registerLimiter, async (req, res) => {
     const {name, email, password} = req.body
 
     if(!name || !email || !password){
@@ -46,8 +56,17 @@ router.post('/register', async (req, res) => {
 })
 
 
+// Rate limit on login to prevent brute force
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10, // max 10 login attempts per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many login attempts. Try again in 15 minutes." }
+})
+
 // login route
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
     try {
         const { email, password } = req.body
         

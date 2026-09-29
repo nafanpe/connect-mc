@@ -1,8 +1,18 @@
 import express from 'express'
 import pool from '../db.js'
 import authenticate from '../middleware/auth.js'
+import rateLimit from 'express-rate-limit'
 
 const router = express.Router()
+
+// Strict rate limit specifically for voting
+const voteLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5, // max 5 votes per hour per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many votes from this network. Try again later." }
+})
 
 const VALID_GAMEMODES = [
     "survival", "creative", "anarchy", "lifesteal", "bedwars", 
@@ -272,27 +282,45 @@ router.delete('/:id', authenticate, async (req, res) => {
     }
 })
 
-router.post('/:id/vote', authenticate, async (req, res) => {
+router.post('/:id/vote', voteLimiter, authenticate, async (req, res) => {
     const serverId = req.params.id
     const userId = req.user.id
-    const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-    const voterIp = rawIp ? rawIp.split(',')[0].trim() : req.socket.remoteAddress;
+    // Use req.ip which respects trust proxy setting — NOT the raw header which can be spoofed
+    const voterIp = req.ip;
 
+    const client = await pool.connect();
     try {
-        const recentVote = await pool.query(`
+        await client.query('BEGIN');
+
+        // Check for recent vote by same user OR same IP
+        const recentVote = await client.query(`
             select id from server_votes where server_id = $1 and (user_id = $2 or voter_ip = $3)
             and created_at > now() - interval '24 hours'
         `, [serverId, userId, voterIp])
 
         if(recentVote.rows.length > 0){
+            await client.query('ROLLBACK');
             return res.status(429).json({error: "You can vote once in 24 hours."})
         }
 
-        await pool.query(`update servers set votes = votes + 1 where id = $1`, [serverId])
-        await pool.query(`insert into server_votes (server_id, user_id, voter_ip) values ($1, $2, $3)`, [serverId, userId, voterIp])
+        // Check that the server exists
+        const serverCheck = await client.query('SELECT id FROM servers WHERE id = $1', [serverId]);
+        if (serverCheck.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: "Server not found." });
+        }
+
+        await client.query(`insert into server_votes (server_id, user_id, voter_ip) values ($1, $2, $3)`, [serverId, userId, voterIp])
+        await client.query(`update servers set votes = votes + 1 where id = $1`, [serverId])
+        
+        await client.query('COMMIT');
         res.status(200).json({ message: "Vote cast successfully!" })
     } catch (error) {
+        await client.query('ROLLBACK');
+        console.error("Vote error:", error);
         res.status(500).json({error: "Failed to vote."})
+    } finally {
+        client.release();
     }
 })
 
