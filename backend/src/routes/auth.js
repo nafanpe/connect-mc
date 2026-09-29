@@ -60,7 +60,7 @@ async function sendVerificationEmail(email, token) {
                 <a href="${verifyUrl}" style="display: inline-block; background: #3ca44a; color: #00320b; font-weight: bold; padding: 12px 24px; border-radius: 4px; text-decoration: none; margin: 16px 0;">
                     Verify My Email
                 </a>
-                <p style="color: #9ca3af; font-size: 12px;">This link expires in 24 hours. If you didn't register on ConnectMC, ignore this email.</p>
+                <p style="color: #9ca3af; font-size: 12px;">This link expires in 24 hours. If you did not register on ConnectMC, ignore this email.</p>
             </div>
         `
     })
@@ -89,7 +89,7 @@ router.post('/register', registerLimiter, async (req, res) => {
     // MX record check — does this domain actually receive email?
     const domainHasMx = await hasMxRecord(emailDomain)
     if (!domainHasMx) {
-        return res.status(400).json({ error: "That email domain doesn't appear to be valid. Please use a real email address." })
+        return res.status(400).json({ error: "That email domain does not appear to be valid. Please use a real email address." })
     }
 
     try {
@@ -105,7 +105,7 @@ router.post('/register', registerLimiter, async (req, res) => {
             [name, email, hashedPassword, verificationToken, tokenExpires]
         )
 
-        // Send verification email in background (don't block the response)
+        // Send verification email in background
         sendVerificationEmail(email, verificationToken).catch(err =>
             console.error('Verification email failed:', err)
         )
@@ -140,7 +140,6 @@ router.get('/verify/:token', async (req, res) => {
             return res.status(400).json({ error: "Invalid or expired verification link." })
         }
 
-        // Redirect to frontend with success flag
         res.redirect(`${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/login?verified=1`)
     } catch (error) {
         console.error("Verification error:", error)
@@ -158,7 +157,6 @@ router.post('/resend-verification', loginLimiter, async (req, res) => {
             'SELECT id, email_verified FROM users WHERE email = $1', [email]
         )
         if (userResult.rows.length === 0) {
-            // Don't reveal if email exists
             return res.json({ message: "If that email exists and is unverified, a new link has been sent." })
         }
         const user = userResult.rows[0]
@@ -288,7 +286,6 @@ router.get('/google/callback', async (req, res) => {
             { expiresIn: '7d' }
         )
 
-        // Pass token to frontend via redirect
         res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
 
     } catch (error) {
