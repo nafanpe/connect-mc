@@ -4,6 +4,9 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import rateLimit from 'express-rate-limit'
 import { createRequire } from 'module'
+import { promises as dns } from 'dns'
+import crypto from 'crypto'
+import nodemailer from 'nodemailer'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -12,110 +15,293 @@ const disposableDomains = new Set(require('disposable-email-domains'))
 
 const router = express.Router()
 
-// Strict rate limit on registration to prevent mass fake account creation
+// ─── Email transporter (reuse same Gmail setup as admin) ──────────────────────
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+})
+
+// ─── Rate limiters ────────────────────────────────────────────────────────────
 const registerLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 3, // max 3 registrations per hour per IP
+    windowMs: 60 * 60 * 1000,
+    max: 3,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Too many accounts created from this network. Try again in an hour." }
 })
 
-// register a user
-router.post('/register', registerLimiter, async (req, res) => {
-    const {name, email, password} = req.body
-
-    if(!name || !email || !password){
-        return res.status(400).json({error: "All fields are required."})
-    }
-
-    // email regex check
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if(!emailRegex.test(email)){
-        return res.status(400).json({error: "Invalid email format."})
-    }
-
-    // Block disposable/temporary email domains
-    const emailDomain = email.split('@')[1].toLowerCase()
-    if(disposableDomains.has(emailDomain)){
-        return res.status(400).json({error: "Temporary or disposable email addresses are not allowed. Please use a real email."})
-    }
-
-    try {
-        const saltRounds = 10
-        const hashedPassword = await bcrypt.hash(password, saltRounds)
-
-        const newUser = await pool.query(`
-            insert into users (name, email, password_hash)
-            values ($1, $2, $3)
-            returning id, name, email, created_at`,
-            [name, email, hashedPassword]
-        )
-
-        res.status(201).json({ user: newUser.rows[0] })
-
-    } catch (error) {
-        console.error("Registration failed: ", error)
-
-        if(error.code === '23505'){
-            return res.status(400).json({error: "Email already exists."})
-        }
-
-        res.status(500).json({error: "Failed to register user."})
-    }
-})
-
-// Rate limit on login to prevent brute force
 const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 10, // max 10 login attempts per 15 min per IP
+    windowMs: 15 * 60 * 1000,
+    max: 10,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Too many login attempts. Try again in 15 minutes." }
 })
 
-// login route
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+async function hasMxRecord(domain) {
+    try {
+        const records = await dns.resolveMx(domain)
+        return records && records.length > 0
+    } catch {
+        return false
+    }
+}
+
+function generateToken() {
+    return crypto.randomBytes(32).toString('hex')
+}
+
+async function sendVerificationEmail(email, token) {
+    const verifyUrl = `${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/verify-email?token=${token}`
+    await transporter.sendMail({
+        from: `"ConnectMC" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: 'Verify your ConnectMC account',
+        html: `
+            <div style="font-family: monospace; background: #121316; color: #e3e2e7; padding: 32px; border-radius: 8px; max-width: 480px;">
+                <h2 style="color: #3ca44a; margin-top: 0;">ConnectMC Email Verification</h2>
+                <p>Thanks for registering! Click the button below to verify your email and unlock voting.</p>
+                <a href="${verifyUrl}" style="display: inline-block; background: #3ca44a; color: #00320b; font-weight: bold; padding: 12px 24px; border-radius: 4px; text-decoration: none; margin: 16px 0;">
+                    Verify My Email
+                </a>
+                <p style="color: #9ca3af; font-size: 12px;">This link expires in 24 hours. If you didn't register on ConnectMC, ignore this email.</p>
+            </div>
+        `
+    })
+}
+
+// ─── Register ─────────────────────────────────────────────────────────────────
+router.post('/register', registerLimiter, async (req, res) => {
+    const { name, email, password } = req.body
+
+    if (!name || !email || !password) {
+        return res.status(400).json({ error: "All fields are required." })
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(email)) {
+        return res.status(400).json({ error: "Invalid email format." })
+    }
+
+    const emailDomain = email.split('@')[1].toLowerCase()
+
+    // Block disposable email domains
+    if (disposableDomains.has(emailDomain)) {
+        return res.status(400).json({ error: "Temporary or disposable email addresses are not allowed. Please use a real email." })
+    }
+
+    // MX record check — does this domain actually receive email?
+    const domainHasMx = await hasMxRecord(emailDomain)
+    if (!domainHasMx) {
+        return res.status(400).json({ error: "That email domain doesn't appear to be valid. Please use a real email address." })
+    }
+
+    try {
+        const saltRounds = 10
+        const hashedPassword = await bcrypt.hash(password, saltRounds)
+        const verificationToken = generateToken()
+        const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+
+        const newUser = await pool.query(`
+            INSERT INTO users (name, email, password_hash, verification_token, verification_token_expires)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING id, name, email, created_at`,
+            [name, email, hashedPassword, verificationToken, tokenExpires]
+        )
+
+        // Send verification email in background (don't block the response)
+        sendVerificationEmail(email, verificationToken).catch(err =>
+            console.error('Verification email failed:', err)
+        )
+
+        res.status(201).json({
+            user: newUser.rows[0],
+            message: "Account created! Please check your email to verify your account before voting."
+        })
+
+    } catch (error) {
+        console.error("Registration failed:", error)
+        if (error.code === '23505') {
+            return res.status(400).json({ error: "Email already exists." })
+        }
+        res.status(500).json({ error: "Failed to register user." })
+    }
+})
+
+// ─── Verify Email ─────────────────────────────────────────────────────────────
+router.get('/verify/:token', async (req, res) => {
+    const { token } = req.params
+    try {
+        const result = await pool.query(`
+            UPDATE users
+            SET email_verified = true, verification_token = NULL, verification_token_expires = NULL
+            WHERE verification_token = $1
+              AND verification_token_expires > now()
+            RETURNING id, email
+        `, [token])
+
+        if (result.rowCount === 0) {
+            return res.status(400).json({ error: "Invalid or expired verification link." })
+        }
+
+        // Redirect to frontend with success flag
+        res.redirect(`${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/login?verified=1`)
+    } catch (error) {
+        console.error("Verification error:", error)
+        res.status(500).json({ error: "Verification failed." })
+    }
+})
+
+// ─── Resend verification email ────────────────────────────────────────────────
+router.post('/resend-verification', loginLimiter, async (req, res) => {
+    const { email } = req.body
+    if (!email) return res.status(400).json({ error: "Email is required." })
+
+    try {
+        const userResult = await pool.query(
+            'SELECT id, email_verified FROM users WHERE email = $1', [email]
+        )
+        if (userResult.rows.length === 0) {
+            // Don't reveal if email exists
+            return res.json({ message: "If that email exists and is unverified, a new link has been sent." })
+        }
+        const user = userResult.rows[0]
+        if (user.email_verified) {
+            return res.json({ message: "This account is already verified." })
+        }
+
+        const newToken = generateToken()
+        const newExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000)
+        await pool.query(
+            'UPDATE users SET verification_token = $1, verification_token_expires = $2 WHERE email = $3',
+            [newToken, newExpiry, email]
+        )
+        sendVerificationEmail(email, newToken).catch(err =>
+            console.error('Resend verification email failed:', err)
+        )
+        res.json({ message: "If that email exists and is unverified, a new link has been sent." })
+    } catch (error) {
+        res.status(500).json({ error: "Failed to resend verification." })
+    }
+})
+
+// ─── Login ────────────────────────────────────────────────────────────────────
 router.post('/login', loginLimiter, async (req, res) => {
     try {
         const { email, password } = req.body
-        
-        if (!email || !password ){
-            return res.status(400).json({error: "All fields are required."})
+        if (!email || !password) {
+            return res.status(400).json({ error: "All fields are required." })
         }
 
-        const result = await pool.query(`select * from users where email = $1`, [email])
-        if(result.rows.length === 0){
-            return res.status(401).json({error: "Invalid email or password"})
+        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
+        if (result.rows.length === 0) {
+            return res.status(401).json({ error: "Invalid email or password" })
         }
         const user = result.rows[0]
 
+        // Block login if no password (Google OAuth user)
+        if (!user.password_hash) {
+            return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
+        }
+
         const isValidPassword = await bcrypt.compare(password, user.password_hash)
-        if(!isValidPassword){
-            return res.status(401).json({error: "Invalid email or password"})
+        if (!isValidPassword) {
+            return res.status(401).json({ error: "Invalid email or password" })
         }
 
         const token = jwt.sign(
-            { 
-                id: user.id, 
-                name: user.name,
-                email: user.email 
-            },
+            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
             process.env.JWT_SECRET,
             { expiresIn: '7d' }
         )
 
         res.json({
             token,
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email
-            }
+            user: { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified }
         })
 
     } catch (error) {
-        console.error("Login error: ", error)
-        res.status(500).json({error: "Failed to log in."})
+        console.error("Login error:", error)
+        res.status(500).json({ error: "Failed to log in." })
+    }
+})
+
+// ─── Google OAuth ─────────────────────────────────────────────────────────────
+router.get('/google', (req, res) => {
+    const params = new URLSearchParams({
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
+        response_type: 'code',
+        scope: 'openid email profile',
+        access_type: 'offline',
+        prompt: 'select_account'
+    })
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
+})
+
+router.get('/google/callback', async (req, res) => {
+    const { code } = req.query
+    const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
+    const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
+
+    if (!code) {
+        return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
+    }
+
+    try {
+        // Exchange code for tokens
+        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                code,
+                client_id: process.env.GOOGLE_CLIENT_ID,
+                client_secret: process.env.GOOGLE_CLIENT_SECRET,
+                redirect_uri: `${BACKEND_URL}/api/auth/google/callback`,
+                grant_type: 'authorization_code'
+            })
+        })
+        const tokenData = await tokenRes.json()
+
+        if (!tokenData.access_token) {
+            console.error('Google token exchange failed:', tokenData)
+            return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+        }
+
+        // Get user info from Google
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+        })
+        const googleUser = await userRes.json()
+
+        // Upsert user — create if not exists, update google_id if exists
+        const upsertResult = await pool.query(`
+            INSERT INTO users (name, email, google_id, email_verified)
+            VALUES ($1, $2, $3, true)
+            ON CONFLICT (email) DO UPDATE
+              SET google_id = EXCLUDED.google_id,
+                  email_verified = true
+            RETURNING id, name, email, email_verified
+        `, [googleUser.name, googleUser.email, googleUser.id])
+
+        const user = upsertResult.rows[0]
+
+        const jwtToken = jwt.sign(
+            { id: user.id, name: user.name, email: user.email, email_verified: true },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        )
+
+        // Pass token to frontend via redirect
+        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
+
+    } catch (error) {
+        console.error("Google OAuth error:", error)
+        res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
     }
 })
 
