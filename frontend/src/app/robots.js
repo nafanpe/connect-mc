@@ -7,6 +7,6 @@ export default function robots() {
         disallow: ['/dashboard', '/api/'],
       },
     ],
-    sitemap: 'https://connectmc.in/sitemap.xml',
+    sitemap: 'https://www.connectmc.in/sitemap.xml',
   }
 }

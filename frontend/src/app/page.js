@@ -32,7 +32,7 @@ export default async function Home() {
       "@type": "ListItem",
       "position": index + 1,
       "name": server.name,
-      "url": `https://connectmc.in/server/${server.id}`,
+      "url": `https://www.connectmc.in/server/${server.id}`,
     })),
   };
 

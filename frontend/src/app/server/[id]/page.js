@@ -23,7 +23,8 @@ async function getServer(id) {
 }
 
 export async function generateMetadata({ params }) {
-  const server = await getServer(params.id);
+  const { id } = await params;
+  const server = await getServer(id);
   if (!server) return { title: 'Server Not Found | Connect MC' };
 
   return {
@@ -33,7 +34,8 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ServerDetailPage({ params }) {
-  const server = await getServer(params.id);
+  const { id } = await params;
+  const server = await getServer(id);
 
   if (!server) {
     notFound();
@@ -47,7 +49,7 @@ export default async function ServerDetailPage({ params }) {
     "@type": "GameServer",
     "name": server.name,
     "description": server.description || `Join ${server.name}, a top Minecraft server.`,
-    "url": `https://connectmc.in/server/${server.id}`,
+    "url": `https://www.connectmc.in/server/${server.id}`,
     "serverStatus": isOnline ? "Online" : "Offline",
     "playersOnline": server.players_online || 0,
   };

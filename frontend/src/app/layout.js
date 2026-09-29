@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  metadataBase: new URL('https://connectmc.in'),
+  metadataBase: new URL('https://www.connectmc.in'),
   title: {
     default: "Connect MC – Best Kerala Minecraft Server List | Mallu SMP, MCPE & Java Directory",
     template: "%s | Connect MC – Kerala Minecraft Servers"
@@ -42,7 +42,7 @@ export const metadata = {
     "Minecraft multiplayer India"
   ],
   alternates: {
-    canonical: 'https://connectmc.in',
+    canonical: 'https://www.connectmc.in',
   },
   robots: {
     index: true,
@@ -58,7 +58,7 @@ export const metadata = {
   openGraph: {
     title: "Connect MC – Kerala's #1 Minecraft Server List",
     description: "Find, vote, and join the best Mallu SMPs, lifesteal, survival, and crossplay Minecraft servers from Kerala & India. Java & Bedrock supported.",
-    url: 'https://connectmc.in',
+    url: 'https://www.connectmc.in',
     siteName: "Connect MC",
     locale: 'en_IN',
     type: 'website',
@@ -86,24 +86,24 @@ const jsonLd = {
   "@type": "WebSite",
   "name": "Connect MC",
   "alternateName": ["ConnectMC", "Connect MC Kerala", "Mallu Minecraft Server List"],
-  "url": "https://connectmc.in",
+  "url": "https://www.connectmc.in",
   "description": "Kerala's #1 Minecraft server list. Find, vote, and join the best Mallu SMPs, lifesteal, survival, and crossplay servers.",
   "inLanguage": ["en", "ml"],
   "potentialAction": {
     "@type": "SearchAction",
     "target": {
       "@type": "EntryPoint",
-      "urlTemplate": "https://connectmc.in/?q={search_term_string}"
+      "urlTemplate": "https://www.connectmc.in/?q={search_term_string}"
     },
     "query-input": "required name=search_term_string"
   },
   "publisher": {
     "@type": "Organization",
     "name": "Connect MC",
-    "url": "https://connectmc.in",
+    "url": "https://www.connectmc.in",
     "logo": {
       "@type": "ImageObject",
-      "url": "https://connectmc.in/og-image.png"
+      "url": "https://www.connectmc.in/og-image.png"
     }
   }
 };

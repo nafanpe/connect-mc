@@ -1,5 +1,5 @@
 export default async function sitemap() {
-  const baseUrl = 'https://connectmc.in';
+  const baseUrl = 'https://www.connectmc.in';
 
   // Static pages that should always be indexed
   const staticRoutes = [
