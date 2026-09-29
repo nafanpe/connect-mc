@@ -18,33 +18,26 @@ export function ServerDetailCopyIp({ server }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return (
-    <div className="bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6">
-      <div className="space-y-1 w-full md:w-auto text-center md:text-left min-w-0">
-        <p className="text-[10px] font-mono font-bold text-[#9ca3af] uppercase tracking-widest">Server IP & Port</p>
-        <div className="font-mono text-lg sm:text-xl md:text-2xl font-bold text-[#3ca44a] tracking-tight break-all">
-          {server.hide_ip ? 'HIDDEN IP ADDRESS' : server.ip_address}
-        </div>
+  if (server.hide_ip) {
+    return (
+      <div className="flex items-center gap-2 bg-[#f59e0b]/10 border border-[#f59e0b]/50 text-[#f59e0b] px-4 py-3 rounded font-mono font-bold text-sm w-full md:w-auto justify-center shrink-0">
+        <Lock size={16} /> Requires Whitelist
       </div>
-      
-      {server.hide_ip ? (
-        <div className="flex items-center gap-2 bg-[#f59e0b]/10 border border-[#f59e0b]/50 text-[#f59e0b] px-4 py-3 rounded font-mono font-bold text-sm w-full md:w-auto justify-center shrink-0">
-          <Lock size={16} /> Requires Whitelist
-        </div>
-      ) : (
-        <button
-          onClick={handleCopyIp}
-          className={`flex items-center gap-2 px-6 py-3.5 md:py-3 rounded font-mono font-bold transition-all w-full md:w-auto justify-center shrink-0 shadow-[0_4px_0_0_#0c0d0e] active:translate-y-[4px] active:shadow-[0_0_0_0_transparent] ${
-            copied 
-              ? 'bg-[#3ca44a] border border-[#47c458] text-[#00320b] shadow-[0_4px_0_0_#1e5c2b]' 
-              : 'bg-[#22242a] border border-[#2d3038] text-[#f3f4f6] hover:border-[#3ca44a] hover:text-[#3ca44a]'
-          }`}
-        >
-          {copied ? <Check size={18} /> : <Copy size={18} />}
-          {copied ? 'IP COPIED!' : 'COPY IP'}
-        </button>
-      )}
-    </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={handleCopyIp}
+      className={`flex items-center gap-2 px-6 py-3.5 md:py-3 rounded font-mono font-bold transition-all w-full md:w-auto justify-center shrink-0 shadow-[0_4px_0_0_#0c0d0e] active:translate-y-[4px] active:shadow-[0_0_0_0_transparent] ${
+        copied 
+          ? 'bg-[#3ca44a] border border-[#47c458] text-[#00320b] shadow-[0_4px_0_0_#1e5c2b]' 
+          : 'bg-[#22242a] border border-[#2d3038] text-[#f3f4f6] hover:border-[#3ca44a] hover:text-[#3ca44a]'
+      }`}
+    >
+      {copied ? <Check size={18} /> : <Copy size={18} />}
+      {copied ? 'IP COPIED!' : 'COPY IP'}
+    </button>
   );
 }
 
