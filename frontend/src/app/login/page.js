@@ -59,46 +59,12 @@ function AuthGatewayInner() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      if (isLogin) {
-        const [res] = await Promise.all([
-          authAPI.login(formData),
-          new Promise(resolve => setTimeout(resolve, 600))
-        ]);
-        if (res.data.token) {
-          Cookies.set('token', res.data.token, { expires: 7 });
-          if (res.data.user?.name) Cookies.set('username', res.data.user.name, { expires: 7 });
-        }
-        showToast('Login successful!', 'success');
-        router.push('/');
-      } else {
-        // EMAIL VERIFICATION DISABLED — auto-login after register
-        await Promise.all([
-          authAPI.register(formData),
-          new Promise(resolve => setTimeout(resolve, 600))
-        ]);
-        // setRegistered(true); // DISABLED: skip 'check your email' screen
-        showToast('Account created! You can now log in.', 'success');
-        setIsLogin(true);
-      }
-    } catch (err) {
-      const errorMessage = err.response?.data?.error || 'Authentication failed. Please try again.';
-      showToast(errorMessage, 'error');
-    } finally {
-      setLoading(false);
-    }
+  // LOGIN/REGISTER DISABLED — form handler kept but not used, Google OAuth only
+  // const handleSubmit = async (e) => { ... };
+
+  const handleGoogleLogin = () => {
+    window.location.href = `${BACKEND_URL}/api/auth/google`;
   };
-
-  // GOOGLE OAUTH DISABLED — handler kept but not called from UI
-  // const handleGoogleLogin = () => {
-  //   window.location.href = `${BACKEND_URL}/api/auth/google`;
-  // };
-
-  // EMAIL VERIFICATION DISABLED — 'check your email' screen is hidden
-  // if (registered) { ... }
 
   return (
     <div className="min-h-screen bg-[#121316] text-[#e3e2e7] flex flex-col selection:bg-[#3ca44a] selection:text-[#00320b]">
@@ -128,8 +94,8 @@ function AuthGatewayInner() {
 
           <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded overflow-hidden">
 
-            {/* Tabs */}
-            <div className="flex border-b border-[#2d3038]">
+            {/* LOGIN/REGISTER TABS DISABLED — Google OAuth only */}
+            {/* <div className="flex border-b border-[#2d3038]">
               <button
                 onClick={() => setIsLogin(true)}
                 className={`flex-1 flex items-center justify-center gap-2 py-4 text-xs font-black tracking-wider uppercase font-mono transition-colors ${
@@ -146,11 +112,11 @@ function AuthGatewayInner() {
               >
                 <UserPlus size={14} /> Create Account
               </button>
-            </div>
+            </div> */}
 
             <div className="p-6 space-y-4">
-              {/* GOOGLE OAUTH DISABLED — button hidden, code kept below */}
-              {/* <button
+              {/* Google OAuth button */}
+              <button
                 onClick={handleGoogleLogin}
                 type="button"
                 className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-800 font-bold text-sm py-3 rounded border border-gray-200 transition-all shadow-[0_2px_0_0_#d1d5db] active:translate-y-[2px] active:shadow-none font-sans"
@@ -159,13 +125,13 @@ function AuthGatewayInner() {
                 Continue with Google
               </button>
 
-              <div className="flex items-center gap-3">
+              {/* EMAIL/PASSWORD FORM DISABLED — code kept below */}
+              {/* <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-[#2d3038]" />
                 <span className="text-[10px] text-[#9ca3af] font-mono uppercase tracking-widest">or</span>
                 <div className="flex-1 h-px bg-[#2d3038]" />
-              </div> */}
+              </div>
 
-              {/* Email/password form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 {!isLogin && (
                   <div className="space-y-1.5">
@@ -199,31 +165,22 @@ function AuthGatewayInner() {
                   </div>
                 </div>
 
-                {/* EMAIL VERIFICATION DISABLED — notice hidden, code kept below */}
-                {/* {!isLogin && (
-                  <div className="flex items-start gap-2 bg-[#16171b] border border-[#2d3038] rounded p-3">
-                    <AlertCircle size={14} className="text-[#f59e0b] shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-[#9ca3af] font-mono leading-relaxed">
-                      A verification email will be sent. You must verify before voting. Disposable emails are blocked.
-                    </p>
-                  </div>
-                )} */}
-
                 <button type="submit" disabled={loading}
                   className="w-full mt-1 bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-5 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} strokeWidth={2.5} />}
                   <span>{loading ? 'Authenticating...' : isLogin ? 'Log In To Dashboard' : 'Complete Registration'}</span>
                 </button>
-              </form>
+              </form> */}
             </div>
 
-            <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-mono text-[#9ca3af]">
+            {/* ACCOUNT TOGGLE DISABLED — Google OAuth only */}
+            {/* <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-mono text-[#9ca3af]">
               {isLogin ? "Don't have a ConnectMC account yet? " : "Already have a ConnectMC account? "}
               <button onClick={() => setIsLogin(!isLogin)} className="text-[#3ca44a] font-bold hover:underline ml-1">
                 {isLogin ? 'Create Account' : 'Log In'}
               </button>
-            </div>
+            </div> */}
           </div>
         </div>
       </main>

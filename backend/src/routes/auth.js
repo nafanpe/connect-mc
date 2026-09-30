@@ -66,64 +66,64 @@ async function sendVerificationEmail(email, token) {
     })
 }
 
+// REGISTER DISABLED — route kept but disabled, using Google OAuth only
 // ─── Register ─────────────────────────────────────────────────────────────────
-router.post('/register', registerLimiter, async (req, res) => {
-    const { name, email, password } = req.body
-
-    if (!name || !email || !password) {
-        return res.status(400).json({ error: "All fields are required." })
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
-        return res.status(400).json({ error: "Invalid email format." })
-    }
-
-    const emailDomain = email.split('@')[1].toLowerCase()
-
-    // Block disposable email domains
-    if (disposableDomains.has(emailDomain)) {
-        return res.status(400).json({ error: "Temporary or disposable email addresses are not allowed. Please use a real email." })
-    }
-
-    // MX record check — does this domain actually receive email?
-    const domainHasMx = await hasMxRecord(emailDomain)
-    if (!domainHasMx) {
-        return res.status(400).json({ error: "That email domain does not appear to be valid. Please use a real email address." })
-    }
-
-    try {
-        const saltRounds = 10
-        const hashedPassword = await bcrypt.hash(password, saltRounds)
-        // EMAIL VERIFICATION DISABLED — auto-verify all new accounts
-        // const verificationToken = generateToken()
-        // const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
-
-        const newUser = await pool.query(`
-            INSERT INTO users (name, email, password_hash, email_verified)
-            VALUES ($1, $2, $3, true)
-            RETURNING id, name, email, created_at`,
-            [name, email, hashedPassword]
-        )
-
-        // EMAIL VERIFICATION DISABLED — not sending verification email
-        // sendVerificationEmail(email, verificationToken).catch(err =>
-        //     console.error('Verification email failed:', err)
-        // )
-
-        res.status(201).json({
-            user: newUser.rows[0],
-            message: "Account created! You can now log in."
-        })
-
-    } catch (error) {
-        console.error("Registration failed:", error)
-        if (error.code === '23505') {
-            return res.status(400).json({ error: "Email already exists." })
-        }
-        res.status(500).json({ error: "Failed to register user." })
-    }
-})
+// router.post('/register', registerLimiter, async (req, res) => {
+//     const { name, email, password } = req.body
+//
+//     if (!name || !email || !password) {
+//         return res.status(400).json({ error: "All fields are required." })
+//     }
+//
+//     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+//     if (!emailRegex.test(email)) {
+//         return res.status(400).json({ error: "Invalid email format." })
+//     }
+//
+//     const emailDomain = email.split('@')[1].toLowerCase()
+//
+//     // Block disposable email domains
+//     if (disposableDomains.has(emailDomain)) {
+//         return res.status(400).json({ error: "Temporary or disposable email addresses are not allowed. Please use a real email." })
+//     }
+//
+//     // MX record check — does this domain actually receive email?
+//     const domainHasMx = await hasMxRecord(emailDomain)
+//     if (!domainHasMx) {
+//         return res.status(400).json({ error: "That email domain does not appear to be valid. Please use a real email address." })
+//     }
+//
+//     try {
+//         const saltRounds = 10
+//         const hashedPassword = await bcrypt.hash(password, saltRounds)
+//         const verificationToken = generateToken()
+//         const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+//
+//         const newUser = await pool.query(`
+//             INSERT INTO users (name, email, password_hash, verification_token, verification_token_expires)
+//             VALUES ($1, $2, $3, $4, $5)
+//             RETURNING id, name, email, created_at`,
+//             [name, email, hashedPassword, verificationToken, tokenExpires]
+//         )
+//
+//         // Send verification email in background
+//         sendVerificationEmail(email, verificationToken).catch(err =>
+//             console.error('Verification email failed:', err)
+//         )
+//
+//         res.status(201).json({
+//             user: newUser.rows[0],
+//             message: "Account created! Please check your email to verify your account before voting."
+//         })
+//
+//     } catch (error) {
+//         console.error("Registration failed:", error)
+//         if (error.code === '23505') {
+//             return res.status(400).json({ error: "Email already exists." })
+//         }
+//         res.status(500).json({ error: "Failed to register user." })
+//     }
+// })
 
 // EMAIL VERIFICATION DISABLED — routes below are kept but disabled
 // ─── Verify Email ─────────────────────────────────────────────────────────────
@@ -181,120 +181,120 @@ router.post('/register', registerLimiter, async (req, res) => {
 //     }
 // })
 
+// LOGIN DISABLED — route kept but disabled, using Google OAuth only
 // ─── Login ────────────────────────────────────────────────────────────────────
-router.post('/login', loginLimiter, async (req, res) => {
-    try {
-        const { email, password } = req.body
-        if (!email || !password) {
-            return res.status(400).json({ error: "All fields are required." })
-        }
-
-        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
-        if (result.rows.length === 0) {
-            return res.status(401).json({ error: "Invalid email or password" })
-        }
-        const user = result.rows[0]
-
-        // Block login if no password (Google OAuth user)
-        if (!user.password_hash) {
-            return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
-        }
-
-        const isValidPassword = await bcrypt.compare(password, user.password_hash)
-        if (!isValidPassword) {
-            return res.status(401).json({ error: "Invalid email or password" })
-        }
-
-        const token = jwt.sign(
-            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
-            process.env.JWT_SECRET,
-            { expiresIn: '7d' }
-        )
-
-        res.json({
-            token,
-            user: { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified }
-        })
-
-    } catch (error) {
-        console.error("Login error:", error)
-        res.status(500).json({ error: "Failed to log in." })
-    }
-})
-
-// GOOGLE OAUTH DISABLED — routes below are kept but disabled
-// ─── Google OAuth ─────────────────────────────────────────────────────────────
-// router.get('/google', (req, res) => {
-//     const params = new URLSearchParams({
-//         client_id: process.env.GOOGLE_CLIENT_ID,
-//         redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
-//         response_type: 'code',
-//         scope: 'openid email profile',
-//         access_type: 'offline',
-//         prompt: 'select_account'
-//     })
-//     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
-// })
-
-// router.get('/google/callback', async (req, res) => {
-//     const { code } = req.query
-//     const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
-//     const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
-//
-//     if (!code) {
-//         return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
-//     }
-//
+// router.post('/login', loginLimiter, async (req, res) => {
 //     try {
-//         // Exchange code for tokens
-//         const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-//             method: 'POST',
-//             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-//             body: new URLSearchParams({
-//                 code,
-//                 client_id: process.env.GOOGLE_CLIENT_ID,
-//                 client_secret: process.env.GOOGLE_CLIENT_SECRET,
-//                 redirect_uri: `${BACKEND_URL}/api/auth/google/callback`,
-//                 grant_type: 'authorization_code'
-//             })
-//         })
-//         const tokenData = await tokenRes.json()
-//
-//         if (!tokenData.access_token) {
-//             console.error('Google token exchange failed:', tokenData)
-//             return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+//         const { email, password } = req.body
+//         if (!email || !password) {
+//             return res.status(400).json({ error: "All fields are required." })
 //         }
 //
-//         // Get user info from Google
-//         const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-//             headers: { Authorization: `Bearer ${tokenData.access_token}` }
-//         })
-//         const googleUser = await userRes.json()
+//         const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
+//         if (result.rows.length === 0) {
+//             return res.status(401).json({ error: "Invalid email or password" })
+//         }
+//         const user = result.rows[0]
 //
-//         // Upsert user — create if not exists, update google_id if exists
-//         const upsertResult = await pool.query(`
-//             INSERT INTO users (name, email, google_id, email_verified)
-//             VALUES ($1, $2, $3, true)
-//             ON CONFLICT (email) DO UPDATE
-//               SET google_id = EXCLUDED.google_id,
-//                   email_verified = true
-//             RETURNING id, name, email, email_verified
-//         `, [googleUser.name, googleUser.email, googleUser.id])
+//         // Block login if no password (Google OAuth user)
+//         if (!user.password_hash) {
+//             return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
+//         }
 //
-//         const user = upsertResult.rows[0]
+//         const isValidPassword = await bcrypt.compare(password, user.password_hash)
+//         if (!isValidPassword) {
+//             return res.status(401).json({ error: "Invalid email or password" })
+//         }
 //
-//         const jwtToken = jwt.sign(
-//             { id: user.id, name: user.name, email: user.email, email_verified: true },
+//         const token = jwt.sign(
+//             { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
 //             process.env.JWT_SECRET,
 //             { expiresIn: '7d' }
 //         )
 //
-//         res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
+//         res.json({
+//             token,
+//             user: { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified }
+//         })
 //
 //     } catch (error) {
-//         console.error("Google OAuth error:", error)
-//         res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+//         console.error("Login error:", error)
+//         res.status(500).json({ error: "Failed to log in." })
 //     }
 // })
+
+// ─── Google OAuth ─────────────────────────────────────────────────────────────
+router.get('/google', (req, res) => {
+    const params = new URLSearchParams({
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
+        response_type: 'code',
+        scope: 'openid email profile',
+        access_type: 'offline',
+        prompt: 'select_account'
+    })
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
+})
+
+router.get('/google/callback', async (req, res) => {
+    const { code } = req.query
+    const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
+    const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
+
+    if (!code) {
+        return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
+    }
+
+    try {
+        // Exchange code for tokens
+        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                code,
+                client_id: process.env.GOOGLE_CLIENT_ID,
+                client_secret: process.env.GOOGLE_CLIENT_SECRET,
+                redirect_uri: `${BACKEND_URL}/api/auth/google/callback`,
+                grant_type: 'authorization_code'
+            })
+        })
+        const tokenData = await tokenRes.json()
+
+        if (!tokenData.access_token) {
+            console.error('Google token exchange failed:', tokenData)
+            return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+        }
+
+        // Get user info from Google
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+        })
+        const googleUser = await userRes.json()
+
+        // Upsert user — create if not exists, update google_id if exists
+        const upsertResult = await pool.query(`
+            INSERT INTO users (name, email, google_id, email_verified)
+            VALUES ($1, $2, $3, true)
+            ON CONFLICT (email) DO UPDATE
+              SET google_id = EXCLUDED.google_id,
+                  email_verified = true
+            RETURNING id, name, email, email_verified
+        `, [googleUser.name, googleUser.email, googleUser.id])
+
+        const user = upsertResult.rows[0]
+
+        const jwtToken = jwt.sign(
+            { id: user.id, name: user.name, email: user.email, email_verified: true },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        )
+
+        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
+
+    } catch (error) {
+        console.error("Google OAuth error:", error)
+        res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+    }
+})
 
 export default router
