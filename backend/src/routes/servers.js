@@ -8,10 +8,10 @@ const router = express.Router()
 // Strict rate limit specifically for voting
 const voteLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 5, // max 5 votes per hour per IP
+    max: 2, // max 2 votes per hour per IP
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: "Too many votes from this network. Try again later." }
+    message: { error: "Vote quota finished. Try again later." }
 })
 
 const VALID_GAMEMODES = [
