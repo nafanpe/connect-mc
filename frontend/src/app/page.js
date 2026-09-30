@@ -1,33 +1,37 @@
 import Navbar from '@/components/Navbar';
-import ServerCard from '@/components/ServerCard';
+import ServerList from '@/components/ServerList';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer';
 
 async function getServers() {
   try {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    const res = await fetch(`${backendUrl}/api/servers`, {
+    const res = await fetch(`${backendUrl}/api/servers?page=1&limit=8`, {
       next: { revalidate: 60 },
     });
 
     if (!res.ok) throw new Error('Failed to fetch servers');
     const data = await res.json();
-    return data.servers || [];
+    return {
+      servers: data.servers || [],
+      total: data.total || 0,
+      totalPages: data.totalPages || 1,
+    };
   } catch (err) {
     console.error('Failed to load servers for SSR:', err);
-    return [];
+    return { servers: [], total: 0, totalPages: 1 };
   }
 }
 
 export default async function Home() {
-  const servers = await getServers();
+  const { servers, total, totalPages } = await getServers();
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     "name": "Top Minecraft Servers in Kerala & India",
     "description": "Community-ranked Minecraft server list featuring the best Kerala SMP, lifesteal, survival, bedwars, and anarchy servers. Java, Bedrock (MCPE), and crossplay supported.",
-    "numberOfItems": servers.length,
+    "numberOfItems": total,
     "itemListElement": servers.slice(0, 10).map((server, index) => ({
       "@type": "ListItem",
       "position": index + 1,
@@ -60,31 +64,11 @@ export default async function Home() {
         <main className="max-w-7xl mx-auto px-6 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full flex-1">
           
           <div className="lg:col-span-8">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b border-[#2d3038]">
-              <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono flex items-center gap-2">
-                <span className="w-2 h-6 bg-[#3ca44a] inline-block rounded-sm"></span>
-                Top Ranked Servers
-              </h2>
-              <span className="text-xs text-[#9ca3af] font-mono bg-[#16171b] px-2 py-1 rounded border border-[#2d3038]">
-                Sorted by Votes
-              </span>
-            </div>
-
-            {servers.length === 0 ? (
-              <div className="text-center py-16 bg-[#1b1c20] border border-[#2d3038] border-dashed rounded text-[#9ca3af] text-sm font-mono">
-                No Minecraft servers listed yet. Be the first to add one!
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {servers.map((server, index) => (
-                  <ServerCard
-                    key={server.id}
-                    server={server}
-                    rank={index + 1}
-                  />
-                ))}
-              </div>
-            )}
+            <ServerList
+              initialServers={servers}
+              initialTotal={total}
+              initialTotalPages={totalPages}
+            />
           </div>
 
           <Sidebar />
@@ -108,3 +92,4 @@ export default async function Home() {
     </>
   );
 }
+

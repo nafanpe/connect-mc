@@ -29,18 +29,33 @@ const parseGamemodes = (inputArray) => {
         .filter(g => VALID_GAMEMODES.includes(g));
 };
 
-// get all servers
+// get all servers (paginated)
 router.get('/', async (req, res) => {
     try {
-        const servers = await pool.query(`
-            SELECT * FROM servers
-            ORDER BY
-                CASE WHEN status = 'offline' AND offline_since < NOW() - INTERVAL '24 hours' THEN 1 ELSE 0 END ASC,
-                votes DESC,
-                players_online DESC,
-                id ASC
-        `)
-        res.status(200).json({servers: servers.rows})
+        const page  = Math.max(1, parseInt(req.query.page)  || 1)
+        const limit = Math.max(1, parseInt(req.query.limit) || 8)
+        const offset = (page - 1) * limit
+
+        const [serversResult, countResult] = await Promise.all([
+            pool.query(`
+                SELECT * FROM servers
+                ORDER BY
+                    CASE WHEN status = 'offline' AND offline_since < NOW() - INTERVAL '24 hours' THEN 1 ELSE 0 END ASC,
+                    votes DESC,
+                    players_online DESC,
+                    id ASC
+                LIMIT $1 OFFSET $2
+            `, [limit, offset]),
+            pool.query(`SELECT COUNT(*) FROM servers`)
+        ])
+
+        res.status(200).json({
+            servers: serversResult.rows,
+            total: parseInt(countResult.rows[0].count),
+            page,
+            limit,
+            totalPages: Math.ceil(parseInt(countResult.rows[0].count) / limit)
+        })
     } catch (error) {
         res.status(500).json({error: "Failed to fetch servers."})
     }
