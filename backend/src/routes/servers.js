@@ -32,7 +32,14 @@ const parseGamemodes = (inputArray) => {
 // get all servers
 router.get('/', async (req, res) => {
     try {
-        const servers = await pool.query('select * from servers ORDER BY votes DESC, players_online DESC, id ASC')
+        const servers = await pool.query(`
+            SELECT * FROM servers
+            ORDER BY
+                CASE WHEN status = 'offline' AND offline_since < NOW() - INTERVAL '24 hours' THEN 1 ELSE 0 END ASC,
+                votes DESC,
+                players_online DESC,
+                id ASC
+        `)
         res.status(200).json({servers: servers.rows})
     } catch (error) {
         res.status(500).json({error: "Failed to fetch servers."})

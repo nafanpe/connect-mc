@@ -181,47 +181,46 @@ async function sendVerificationEmail(email, token) {
 //     }
 // })
 
-// LOGIN DISABLED — route kept but disabled, using Google OAuth only
 // ─── Login ────────────────────────────────────────────────────────────────────
-// router.post('/login', loginLimiter, async (req, res) => {
-//     try {
-//         const { email, password } = req.body
-//         if (!email || !password) {
-//             return res.status(400).json({ error: "All fields are required." })
-//         }
-//
-//         const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
-//         if (result.rows.length === 0) {
-//             return res.status(401).json({ error: "Invalid email or password" })
-//         }
-//         const user = result.rows[0]
-//
-//         // Block login if no password (Google OAuth user)
-//         if (!user.password_hash) {
-//             return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
-//         }
-//
-//         const isValidPassword = await bcrypt.compare(password, user.password_hash)
-//         if (!isValidPassword) {
-//             return res.status(401).json({ error: "Invalid email or password" })
-//         }
-//
-//         const token = jwt.sign(
-//             { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
-//             process.env.JWT_SECRET,
-//             { expiresIn: '7d' }
-//         )
-//
-//         res.json({
-//             token,
-//             user: { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified }
-//         })
-//
-//     } catch (error) {
-//         console.error("Login error:", error)
-//         res.status(500).json({ error: "Failed to log in." })
-//     }
-// })
+router.post('/login', loginLimiter, async (req, res) => {
+    try {
+        const { email, password } = req.body
+        if (!email || !password) {
+            return res.status(400).json({ error: "All fields are required." })
+        }
+
+        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
+        if (result.rows.length === 0) {
+            return res.status(401).json({ error: "Invalid email or password" })
+        }
+        const user = result.rows[0]
+
+        // Block login if no password (Google OAuth user)
+        if (!user.password_hash) {
+            return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
+        }
+
+        const isValidPassword = await bcrypt.compare(password, user.password_hash)
+        if (!isValidPassword) {
+            return res.status(401).json({ error: "Invalid email or password" })
+        }
+
+        const token = jwt.sign(
+            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        )
+
+        res.json({
+            token,
+            user: { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified }
+        })
+
+    } catch (error) {
+        console.error("Login error:", error)
+        res.status(500).json({ error: "Failed to log in." })
+    }
+})
 
 // ─── Google OAuth ─────────────────────────────────────────────────────────────
 router.get('/google', (req, res) => {

@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
-import { Pickaxe, ArrowLeft, Lock, UserPlus, Mail, Key, User, LogIn, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { Pickaxe, ArrowLeft, Lock, Mail, Key, LogIn, Loader2 } from 'lucide-react';
 import { authAPI } from '@/services/apiService';
 import { useToast } from '@/context/ToastContext';
 import Footer from '@/components/Footer';
@@ -28,26 +28,20 @@ function AuthGatewayInner() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
-  const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [registered, setRegistered] = useState(false);
-  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+  const [formData, setFormData] = useState({ email: '', password: '' });
 
-  // Handle URL params from Google OAuth redirect and email verification
+  // Handle URL params from Google OAuth redirect
   useEffect(() => {
     const token = searchParams.get('token');
     const name = searchParams.get('name');
-    const verified = searchParams.get('verified');
     const error = searchParams.get('error');
 
     if (token) {
-      // Google OAuth success — save token and redirect
       Cookies.set('token', token, { expires: 7 });
       if (name) Cookies.set('username', decodeURIComponent(name), { expires: 7 });
       showToast('Logged in with Google!', 'success');
       router.replace('/');
-    } else if (verified === '1') {
-      showToast('Email verified! You can now vote for servers.', 'success');
     } else if (error === 'google_failed') {
       showToast('Google sign-in failed. Please try again.', 'error');
     } else if (error === 'google_cancelled') {
@@ -59,8 +53,27 @@ function AuthGatewayInner() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // LOGIN/REGISTER DISABLED — form handler kept but not used, Google OAuth only
-  // const handleSubmit = async (e) => { ... };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const [res] = await Promise.all([
+        authAPI.login(formData),
+        new Promise(resolve => setTimeout(resolve, 600))
+      ]);
+      if (res.data.token) {
+        Cookies.set('token', res.data.token, { expires: 7 });
+        if (res.data.user?.name) Cookies.set('username', res.data.user.name, { expires: 7 });
+      }
+      showToast('Login successful!', 'success');
+      router.push('/');
+    } catch (err) {
+      const errorMessage = err.response?.data?.error || 'Login failed. Please try again.';
+      showToast(errorMessage, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGoogleLogin = () => {
     window.location.href = `${BACKEND_URL}/api/auth/google`;
@@ -94,25 +107,12 @@ function AuthGatewayInner() {
 
           <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded overflow-hidden">
 
-            {/* LOGIN/REGISTER TABS DISABLED — Google OAuth only */}
-            {/* <div className="flex border-b border-[#2d3038]">
-              <button
-                onClick={() => setIsLogin(true)}
-                className={`flex-1 flex items-center justify-center gap-2 py-4 text-xs font-black tracking-wider uppercase font-mono transition-colors ${
-                  isLogin ? 'bg-[#1b1c20] text-[#3ca44a] border-b-2 border-[#3ca44a]' : 'bg-[#121316] text-[#9ca3af] hover:text-[#f3f4f6]'
-                }`}
-              >
+            {/* Header tab — Login only, no register */}
+            <div className="flex border-b border-[#2d3038]">
+              <div className="flex-1 flex items-center justify-center gap-2 py-4 text-xs font-black tracking-wider uppercase font-mono text-[#3ca44a] border-b-2 border-[#3ca44a] bg-[#1b1c20]">
                 <Lock size={14} /> Log In
-              </button>
-              <button
-                onClick={() => setIsLogin(false)}
-                className={`flex-1 flex items-center justify-center gap-2 py-4 text-xs font-black tracking-wider uppercase font-mono transition-colors border-l border-[#2d3038] ${
-                  !isLogin ? 'bg-[#1b1c20] text-[#3ca44a] border-b-2 border-[#3ca44a]' : 'bg-[#121316] text-[#9ca3af] hover:text-[#f3f4f6]'
-                }`}
-              >
-                <UserPlus size={14} /> Create Account
-              </button>
-            </div> */}
+              </div>
+            </div>
 
             <div className="p-6 space-y-4">
               {/* Google OAuth button */}
@@ -125,26 +125,15 @@ function AuthGatewayInner() {
                 Continue with Google
               </button>
 
-              {/* EMAIL/PASSWORD FORM DISABLED — code kept below */}
-              {/* <div className="flex items-center gap-3">
+              {/* Divider */}
+              <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-[#2d3038]" />
                 <span className="text-[10px] text-[#9ca3af] font-mono uppercase tracking-widest">or</span>
                 <div className="flex-1 h-px bg-[#2d3038]" />
               </div>
 
+              {/* Email/password login form */}
               <form onSubmit={handleSubmit} className="space-y-4">
-                {!isLogin && (
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono">Display Name</label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-3 flex items-center text-[#9ca3af]"><User size={14} /></span>
-                      <input type="text" name="name" required={!isLogin} value={formData.name} onChange={handleChange}
-                        className="w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-2.5 pl-9 pr-3 text-sm text-[#f3f4f6] font-mono focus:outline-none focus:border-[#3ca44a] transition-colors"
-                        placeholder="Flames" />
-                    </div>
-                  </div>
-                )}
-
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono">Email Address</label>
                   <div className="relative">
@@ -169,18 +158,18 @@ function AuthGatewayInner() {
                   className="w-full mt-1 bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-5 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} strokeWidth={2.5} />}
-                  <span>{loading ? 'Authenticating...' : isLogin ? 'Log In To Dashboard' : 'Complete Registration'}</span>
+                  <span>{loading ? 'Authenticating...' : 'Log In To Dashboard'}</span>
                 </button>
-              </form> */}
+              </form>
             </div>
 
-            {/* ACCOUNT TOGGLE DISABLED — Google OAuth only */}
-            {/* <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-mono text-[#9ca3af]">
-              {isLogin ? "Don't have a ConnectMC account yet? " : "Already have a ConnectMC account? "}
-              <button onClick={() => setIsLogin(!isLogin)} className="text-[#3ca44a] font-bold hover:underline ml-1">
-                {isLogin ? 'Create Account' : 'Log In'}
+            {/* Footer note — Google only for new users */}
+            <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-mono text-[#9ca3af]">
+              New to ConnectMC?{' '}
+              <button onClick={handleGoogleLogin} className="text-[#3ca44a] font-bold hover:underline ml-1">
+                Register with Google
               </button>
-            </div> */}
+            </div>
           </div>
         </div>
       </main>
