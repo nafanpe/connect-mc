@@ -199,9 +199,9 @@ router.post('/login', loginLimiter, async (req, res) => {
         }
         const user = result.rows[0]
 
-        // Block login if no password (Google OAuth user)
+        // Block login if no password (Google/Discord OAuth user)
         if (!user.password_hash) {
-            return res.status(400).json({ error: "This account uses Google login. Please sign in with Google." })
+            return res.status(400).json({ error: "This account uses Google or Discord sign-in. Please sign in with Google or Discord." })
         }
 
         const isValidPassword = await bcrypt.compare(password, user.password_hash)
@@ -230,11 +230,12 @@ router.post('/login', loginLimiter, async (req, res) => {
 // Work in local dev and production: use explicit env URLs when available,
 // otherwise fall back to the host the request came in on.
 function getBackendUrl(req) {
-    return process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`
+    const url = process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`
+    return url.replace(/\/+$/, '')
 }
 
 function getFrontendUrl() {
-    return process.env.FRONTEND_URL || 'https://www.connectmc.in'
+    return (process.env.FRONTEND_URL || 'https://www.connectmc.in').replace(/\/+$/, '')
 }
 
 router.get('/google', (req, res) => {
@@ -313,6 +314,125 @@ router.get('/google/callback', async (req, res) => {
     } catch (error) {
         console.error("Google OAuth error:", error)
         res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
+    }
+})
+
+// ─── Discord OAuth ────────────────────────────────────────────────────────────
+function getDiscordRedirectUri(req) {
+    return `${getBackendUrl(req)}/api/auth/discord/callback`
+}
+
+router.get('/discord', (req, res) => {
+    if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET) {
+        return res.status(500).json({
+            error: 'Discord OAuth is not configured on this server. Set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in backend/.env.'
+        })
+    }
+
+    const params = new URLSearchParams({
+        client_id: process.env.DISCORD_CLIENT_ID,
+        redirect_uri: getDiscordRedirectUri(req),
+        response_type: 'code',
+        scope: 'identify email',
+    })
+    res.redirect(`https://discord.com/oauth2/authorize?${params}`)
+})
+
+router.get('/discord/callback', async (req, res) => {
+    const FRONTEND_URL = getFrontendUrl()
+    const { code, error: oauthError } = req.query
+
+    if (oauthError) {
+        return res.redirect(`${FRONTEND_URL}/login?error=discord_cancelled`)
+    }
+    if (!code) {
+        return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+    }
+
+    try {
+        // Exchange the authorization code for an access token
+        const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                client_id: process.env.DISCORD_CLIENT_ID,
+                client_secret: process.env.DISCORD_CLIENT_SECRET,
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: getDiscordRedirectUri(req),
+            })
+        })
+        const tokenData = await tokenRes.json()
+
+        if (!tokenData.access_token) {
+            console.error('Discord token exchange failed:', tokenData)
+            return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+        }
+
+        // Fetch the Discord profile
+        const userRes = await fetch('https://discord.com/api/users/@me', {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+        })
+        const discordUser = await userRes.json()
+
+        if (!discordUser.id) {
+            console.error('Discord user lookup failed:', discordUser)
+            return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+        }
+
+        // Discord returns email only when it is present and the email scope was approved.
+        if (!discordUser.email) {
+            return res.redirect(`${FRONTEND_URL}/login?error=discord_no_email`)
+        }
+
+        const email = discordUser.email.trim().toLowerCase()
+        const displayName = discordUser.global_name || discordUser.username || 'Discord User'
+        const isVerified = discordUser.verified === true
+
+        // Returning Discord user: keep their Connect MC name/email, just refresh verification.
+        const existing = await pool.query(
+            'SELECT id FROM users WHERE discord_id = $1',
+            [discordUser.id]
+        )
+
+        // Never auto-link an unverified Discord email to an existing Connect MC account.
+        if (existing.rows.length === 0 && !isVerified) {
+            return res.redirect(`${FRONTEND_URL}/login?error=discord_unverified`)
+        }
+
+        let user
+        if (existing.rows.length > 0) {
+            const updated = await pool.query(`
+                UPDATE users
+                SET email_verified = COALESCE(email_verified, false) OR $1
+                WHERE discord_id = $2
+                RETURNING id, name, email, email_verified
+            `, [isVerified, discordUser.id])
+            user = updated.rows[0]
+        } else {
+            // Link to an existing account with the same email (e.g. Google) or create a new user.
+            const upsertResult = await pool.query(`
+                INSERT INTO users (name, email, discord_id, email_verified)
+                VALUES ($1, $2, $3, $4)
+                ON CONFLICT (email) DO UPDATE
+                  SET discord_id = EXCLUDED.discord_id,
+                      email_verified = users.email_verified OR EXCLUDED.email_verified
+                RETURNING id, name, email, email_verified
+            `, [displayName, email, discordUser.id, isVerified])
+            user = upsertResult.rows[0]
+        }
+
+        const jwtToken = jwt.sign(
+            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        )
+
+        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}&provider=discord`)
+
+    } catch (err) {
+        console.error("Discord OAuth error:", err)
+        res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
     }
 })
 

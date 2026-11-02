@@ -23,6 +23,26 @@ function GoogleIcon() {
   );
 }
 
+// Discord logo mark (masked so it inherits the button text colour)
+function DiscordIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="w-[18px] h-[18px] bg-current shrink-0"
+      style={{
+        WebkitMaskImage: "url('/discord-logo.svg')",
+        WebkitMaskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskImage: "url('/discord-logo.svg')",
+        maskSize: 'contain',
+        maskRepeat: 'no-repeat',
+        maskPosition: 'center',
+      }}
+    />
+  );
+}
+
 function AuthGatewayInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,17 +55,26 @@ function AuthGatewayInner() {
   useEffect(() => {
     const token = searchParams.get('token');
     const name = searchParams.get('name');
+    const provider = searchParams.get('provider');
     const error = searchParams.get('error');
 
     if (token) {
       Cookies.set('token', token, { expires: 7 });
       if (name) Cookies.set('username', decodeURIComponent(name), { expires: 7 });
-      showToast('Logged in with Google!', 'success');
+      showToast(`Logged in with ${provider === 'discord' ? 'Discord' : 'Google'}!`, 'success');
       router.replace('/');
     } else if (error === 'google_failed') {
       showToast('Google sign-in failed. Please try again.', 'error');
     } else if (error === 'google_cancelled') {
       showToast('Google sign-in was cancelled.', 'error');
+    } else if (error === 'discord_failed') {
+      showToast('Discord sign-in failed. Please try again.', 'error');
+    } else if (error === 'discord_cancelled') {
+      showToast('Discord sign-in was cancelled.', 'error');
+    } else if (error === 'discord_no_email') {
+      showToast('Your Discord account has no verified email. Verify it on Discord and try again.', 'error');
+    } else if (error === 'discord_unverified') {
+      showToast('Your Discord email is not verified. Verify it on Discord and try again.', 'error');
     }
   }, [searchParams]);
 
@@ -79,6 +108,10 @@ function AuthGatewayInner() {
     window.location.href = `${BACKEND_URL}/api/auth/google`;
   };
 
+  const handleDiscordLogin = () => {
+    window.location.href = `${BACKEND_URL}/api/auth/discord`;
+  };
+
   return (
     <div className="min-h-screen bg-[#121316] text-[#e3e2e7] flex flex-col selection:bg-[#3ca44a] selection:text-[#00320b]">
       <div className="border-b border-[#2d3038] bg-[#0d0e12] px-6 py-3 flex justify-between items-center text-xs font-mono">
@@ -110,11 +143,21 @@ function AuthGatewayInner() {
             {/* Header tab — Login only, no register */}
             <div className="flex border-b border-[#2d3038]">
               <div className="flex-1 flex items-center justify-center gap-2 py-4 text-xs font-black tracking-wider uppercase font-mono text-[#3ca44a] border-b-2 border-[#3ca44a] bg-[#1b1c20]">
-                <Lock size={14} /> Log In
+                <Lock size={14} /> Log In/Register
               </div>
             </div>
 
             <div className="p-6 space-y-4">
+              {/* Discord OAuth button */}
+              <button
+                onClick={handleDiscordLogin}
+                type="button"
+                className="mc-btn mc-btn--discord w-full flex items-center justify-center gap-3 text-white font-bold text-sm py-3 rounded transition-all font-sans"
+              >
+                <DiscordIcon />
+                Continue with Discord
+              </button>
+
               {/* Google OAuth button */}
               <button
                 onClick={handleGoogleLogin}
@@ -128,7 +171,7 @@ function AuthGatewayInner() {
               {/* Divider */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-[#2d3038]" />
-                <span className="text-[10px] text-[#9ca3af] font-mono uppercase tracking-widest">or</span>
+                <span className="text-[10px] text-[#9ca3af] font-mono uppercase tracking-widest">or use email</span>
                 <div className="flex-1 h-px bg-[#2d3038]" />
               </div>
 
@@ -163,12 +206,9 @@ function AuthGatewayInner() {
               </form>
             </div>
 
-            {/* Footer note — Google only for new users */}
-            <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-mono text-[#9ca3af]">
-              New to ConnectMC?{' '}
-              <button onClick={handleGoogleLogin} className="text-[#3ca44a] font-bold hover:underline ml-1">
-                Register with Google
-              </button>
+            {/* Footer note — OAuth for new users */}
+            <div className="bg-[#121316] border-t border-[#2d3038] p-4 text-center text-xs font-body text-[#9ca3af]">
+              New to ConnectMC? Continue with Discord or Google above — no password needed.
             </div>
           </div>
         </div>

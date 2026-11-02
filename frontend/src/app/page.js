@@ -85,14 +85,14 @@ export default async function Home() {
             <h2 className="text-lg md:text-xl font-black text-[#f3f4f6] font-sans mb-3">
               About Connect MC – Kerala&apos;s Minecraft Server Directory
             </h2>
-            <p className="text-sm md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
+            <p className="text-sm md:text-[15px] leading-relaxed text-[#9ca3af] font-body">
               Connect MC (connectmc.in) is a Minecraft server list for Kerala and India. Browse and
               discover Malayalam Minecraft servers including Mallu SMPs, survival servers, lifesteal
               servers, bedwars servers, anarchy servers, skyblock servers, and more. We support Java
               Edition, Bedrock Edition (MCPE), and crossplay servers. Vote for your favourite servers
               and help them climb the rankings.
             </p>
-            <p className="mt-3 text-sm md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
+            <p className="mt-3 text-sm md:text-[15px] leading-relaxed text-[#9ca3af] font-body">
               Every listing shows the Minecraft server IP address, port, edition, gamemodes and live
               player count, so you can copy a server IP and join in seconds. Looking for a Kerala SMP,
               an Indian Minecraft server, or a Malayalam gaming community? Start with the full
