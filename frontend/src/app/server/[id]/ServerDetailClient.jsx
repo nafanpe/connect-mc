@@ -1,10 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Check, ThumbsUp, Activity, Lock } from 'lucide-react';
 import { serverAPI } from '@/services/apiService';
 import { getServerAddress } from '@/lib/minecraft';
 import { useToast } from '@/context/ToastContext';
+import { trackServerEvent } from '@/lib/analytics';
+
+/** Records a detail-page view once this client component mounts. */
+export function ServerViewTracker({ serverId }) {
+  useEffect(() => {
+    trackServerEvent(serverId, 'view');
+  }, [serverId]);
+
+  return null;
+}
 
 export function ServerDetailCopyIp({ server }) {
   const [copied, setCopied] = useState(false);
@@ -12,9 +22,23 @@ export function ServerDetailCopyIp({ server }) {
 
   const handleCopyIp = () => {
     if (server.hide_ip) return;
-    navigator.clipboard.writeText(address);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+
+    const markCopied = () => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      trackServerEvent(server.id, 'ip_copy');
+    };
+
+    try {
+      const result = navigator.clipboard?.writeText(address);
+      if (result?.then) {
+        result.then(markCopied).catch(() => {});
+      } else {
+        markCopied();
+      }
+    } catch {
+      markCopied();
+    }
   };
 
   return (

@@ -5,13 +5,15 @@ import rateLimit from 'express-rate-limit'
 
 const router = express.Router()
 
-// Strict rate limit specifically for voting
+// Rate limit specifically for voting. Runs after authentication, so only
+// logged-in users are affected and each account gets its own bucket.
 const voteLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 4, // max 4 votes per hour per IP
+    max: 4, // max 4 vote requests per account per hour
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: "Only 4 vote per hour. try again later." }
+    keyGenerator: (req) => req.user?.id || 'anonymous',
+    message: { error: "Too many votes in a short time. Please try again in an hour." }
 })
 
 const VALID_GAMEMODES = [
@@ -136,6 +138,133 @@ router.get('/me', authenticate, async (req, res) => {
         res.json({server: result.rows})
     } catch (error) {
         res.status(500).json({ error: "Failed to get server details." })
+    }
+})
+
+// Engagement analytics for the signed-in owner's servers only.
+const STATS_RANGES = {
+    '7d': 7,
+    '30d': 30,
+    'all': null,
+}
+
+router.get('/me/stats', authenticate, async (req, res) => {
+    const userId = req.user.id
+    const requestedRange = typeof req.query.range === 'string' ? req.query.range : '30d'
+    const range = Object.prototype.hasOwnProperty.call(STATS_RANGES, requestedRange) ? requestedRange : '30d'
+    const days = STATS_RANGES[range]
+    const since = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null
+
+    // The sparkline always shows a recent, readable window. A multi-year line
+    // is noise at card size, so "all" still uses the last 30 days for the trend.
+    const sparkDays = days || 30
+    const today = new Date()
+    today.setUTCHours(0, 0, 0, 0)
+    const sparkStart = new Date(today)
+    sparkStart.setUTCDate(today.getUTCDate() - (sparkDays - 1))
+    // Pass plain YYYY-MM-DD strings: a JS Date is serialized in the Node
+    // process's local timezone and can shift the day buckets by one.
+    const sparkStartDate = sparkStart.toISOString().slice(0, 10)
+    const sparkEndDate = today.toISOString().slice(0, 10)
+
+    try {
+        const [eventRows, voteRows, seriesRows, visitorRow] = await Promise.all([
+            pool.query(`
+                select s.id, s.votes as total_votes,
+                    count(e.*) filter (where e.event_type = 'view') as views,
+                    count(distinct e.visitor_hash) filter (where e.event_type = 'view') as visitors,
+                    count(e.*) filter (where e.event_type = 'card_click') as card_clicks,
+                    count(e.*) filter (where e.event_type = 'ip_copy') as ip_copies,
+                    count(e.*) filter (where e.event_type = 'discord_click') as discord_clicks,
+                    count(e.*) filter (where e.event_type = 'website_click') as website_clicks,
+                    count(e.*) filter (where e.event_type = 'youtube_click') as youtube_clicks
+                from servers s
+                left join server_events e
+                    on e.server_id = s.id
+                   and ($2::timestamptz is null or e.created_at >= $2)
+                where s.user_id = $1
+                group by s.id
+            `, [userId, since]),
+            pool.query(`
+                select v.server_id, count(*) as votes
+                from server_votes v
+                join servers s on s.id = v.server_id
+                where s.user_id = $1
+                  and ($2::timestamptz is null or v.created_at >= $2)
+                group by v.server_id
+            `, [userId, since]),
+            pool.query(`
+                select s.id as server_id,
+                       d.day::date as day,
+                       count(e.*) filter (where e.event_type = 'view') as views
+                from servers s
+                cross join generate_series($1::date, $2::date, interval '1 day') as d(day)
+                left join server_events e
+                       on e.server_id = s.id
+                      and e.created_at >= (d.day at time zone 'UTC')
+                      and e.created_at < ((d.day + interval '1 day') at time zone 'UTC')
+                where s.user_id = $3
+                group by s.id, d.day
+                order by s.id, d.day
+            `, [sparkStartDate, sparkEndDate, userId]),
+            pool.query(`
+                select count(distinct e.visitor_hash) as visitors
+                from server_events e
+                join servers s on s.id = e.server_id
+                where s.user_id = $1
+                  and e.event_type = 'view'
+                  and ($2::timestamptz is null or e.created_at >= $2)
+            `, [userId, since]),
+        ])
+
+        const votesByServer = new Map(
+            voteRows.rows.map((row) => [row.server_id, Number(row.votes)])
+        )
+
+        const seriesByServer = new Map()
+        for (const row of seriesRows.rows) {
+            if (!seriesByServer.has(row.server_id)) seriesByServer.set(row.server_id, [])
+            seriesByServer.get(row.server_id).push(Number(row.views))
+        }
+
+        const servers = eventRows.rows.map((row) => {
+            const discordClicks = Number(row.discord_clicks)
+            const websiteClicks = Number(row.website_clicks)
+            const youtubeClicks = Number(row.youtube_clicks)
+            return {
+                id: row.id,
+                total_votes: Number(row.total_votes),
+                views: Number(row.views),
+                visitors: Number(row.visitors),
+                card_clicks: Number(row.card_clicks),
+                ip_copies: Number(row.ip_copies),
+                discord_clicks: discordClicks,
+                website_clicks: websiteClicks,
+                youtube_clicks: youtubeClicks,
+                link_clicks: discordClicks + websiteClicks + youtubeClicks,
+                votes: votesByServer.get(row.id) || 0,
+                series: seriesByServer.get(row.id) || Array(sparkDays).fill(0),
+            }
+        })
+
+        const totals = servers.reduce((acc, server) => ({
+            views: acc.views + server.views,
+            card_clicks: acc.card_clicks + server.card_clicks,
+            ip_copies: acc.ip_copies + server.ip_copies,
+            link_clicks: acc.link_clicks + server.link_clicks,
+            votes: acc.votes + server.votes,
+        }), { views: 0, card_clicks: 0, ip_copies: 0, link_clicks: 0, votes: 0 })
+
+        // Visitors are counted once across all of the owner's servers,
+        // not summed per server (the same person may visit several).
+        totals.visitors = Number(visitorRow.rows[0]?.visitors || 0)
+        totals.copy_rate = totals.visitors > 0 ? totals.ip_copies / totals.visitors : 0
+        totals.card_click_rate = totals.visitors > 0 ? totals.card_clicks / totals.visitors : 0
+
+        res.json({ range, since: since ? since.toISOString() : null, spark_days: sparkDays, totals, servers })
+    } catch (error) {
+        console.error('Failed to load server stats:', error)
+        res.status(500).json({ error: "Failed to load analytics." })
     }
 })
 
@@ -304,7 +433,7 @@ router.delete('/:id', authenticate, async (req, res) => {
     }
 })
 
-router.post('/:id/vote', voteLimiter, authenticate, async (req, res) => {
+router.post('/:id/vote', authenticate, voteLimiter, async (req, res) => {
     const serverId = req.params.id
     const userId = req.user.id
     // Use req.ip which respects trust proxy setting — NOT the raw header which can be spoofed

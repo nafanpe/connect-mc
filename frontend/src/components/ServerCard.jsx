@@ -1,8 +1,8 @@
 import { Server } from 'lucide-react';
 import { ExternalLink } from "@mynaui/icons-react";
-import Link from 'next/link';
 import CopyIpButton from './CopyIpButton';
 import VoteButton from './VoteButton';
+import ServerCardLink from './ServerCardLink';
 
 export default function ServerCard({ server, rank }) {
   const edition = (server.edition || 'java').toLowerCase();
@@ -37,13 +37,11 @@ export default function ServerCard({ server, rank }) {
           
           <div className="flex items-center gap-2.5 flex-wrap">
 
-            <Link href={`/server/${server.id}`} className="focus:outline-none">
-              <span className="absolute inset-0 z-0" aria-hidden="true" />
-              
+            <ServerCardLink serverId={server.id} className="focus:outline-none">
               <h3 className="relative z-10 font-bold text-lg text-[#f3f4f6] group-hover/card:text-[#3ca44a] transition-colors font-sans tracking-tight truncate max-w-[200px] sm:max-w-fit">
                 {server.name}
               </h3>
-            </Link>
+            </ServerCardLink>
 
             {/* {(edition === 'java' || edition === 'crossplay') && (
               <span className="bg-[#22242a] border border-[#2d3038] text-[#e53935] font-bold text-[9px] px-1.5 py-0.5 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
@@ -75,7 +73,7 @@ export default function ServerCard({ server, rank }) {
           </p>
 
           <div className="flex items-center gap-3 text-xs pt-1 flex-wrap relative z-10">
-            <CopyIpButton ipAddress={server.ip_address} port={server.port} hideIp={server.hide_ip} />
+            <CopyIpButton serverId={server.id} ipAddress={server.ip_address} port={server.port} hideIp={server.hide_ip} />
           </div>
         </div>
       </div>

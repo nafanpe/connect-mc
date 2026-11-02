@@ -12,6 +12,7 @@ export const serverAPI = {
     updateServer: (id, data) => axiosInstance.put(`/servers/${id}`, data),
     deleteServer: (id) => axiosInstance.delete(`/servers/${id}`),
     getMe: () => axiosInstance.get(`/servers/me`),
+    getMyStats: (range = '30d') => axiosInstance.get(`/servers/me/stats`, { params: { range } }),
     voteServer: (id) => axiosInstance.post(`/servers/${id}/vote`),
 }
 

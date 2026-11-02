@@ -5,7 +5,8 @@ import { Server, Lock, Globe, ShieldAlert, ShieldCheck, Gamepad2, ArrowLeft } fr
 import { Youtube } from "@mynaui/icons-react";
 import Link from 'next/link';
 import { getEditionLabel, getGamemodes, getServerAddress } from '@/lib/minecraft';
-import { ServerDetailCopyIp, ServerDetailVote } from './ServerDetailClient';
+import TrackedLink from '@/components/TrackedLink';
+import { ServerDetailCopyIp, ServerDetailVote, ServerViewTracker } from './ServerDetailClient';
 
 const SITE_URL = 'https://www.connectmc.in';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -199,6 +200,7 @@ export default async function ServerDetailPage({ params }) {
 
   return (
     <>
+      <ServerViewTracker serverId={server.id} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -258,20 +260,20 @@ export default async function ServerDetailPage({ params }) {
 
             <div className="flex flex-wrap gap-3 w-full xl:w-auto xl:justify-end shrink-0 pt-2 xl:pt-0 border-t border-[#2d3038] xl:border-0 mt-2 xl:mt-0">
               {server.website_link && (
-                <a href={server.website_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--secondary flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] bg-[#22242a] border border-[#2d3038] hover:border-[#9ca3af] px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <TrackedLink serverId={server.id} event="website_click" href={server.website_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--secondary flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] bg-[#22242a] border border-[#2d3038] hover:border-[#9ca3af] px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <Globe size={16} className="shrink-0" /> Website
-                </a>
+                </TrackedLink>
               )}
               {server.discord_link && (
-                <a href={server.discord_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--discord flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#5865F2] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#5865F2] hover:bg-[#5865F2]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <TrackedLink serverId={server.id} event="discord_click" href={server.discord_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--discord flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#5865F2] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#5865F2] hover:bg-[#5865F2]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <span className="w-4 h-4 bg-current opacity-90 shrink-0" style={{ WebkitMaskImage: "url('/discord-logo.svg')", WebkitMaskSize: "contain", WebkitMaskRepeat: "no-repeat", WebkitMaskPosition: "center", maskImage: "url('/discord-logo.svg')", maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }} /> 
                   Discord
-                </a>
+                </TrackedLink>
               )}
               {server.youtube_link && (
-                <a href={server.youtube_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--danger flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#e53935] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#e53935] hover:bg-[#e53935]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <TrackedLink serverId={server.id} event="youtube_click" href={server.youtube_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--danger flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#e53935] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#e53935] hover:bg-[#e53935]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <Youtube size={18} className="shrink-0" /> YouTube
-                </a>
+                </TrackedLink>
               )}
             </div>
           </div>
@@ -285,7 +287,7 @@ export default async function ServerDetailPage({ params }) {
                   <span className="w-2 h-6 bg-[#00d2d3] inline-block rounded-sm"></span>
                   About Server
                 </h2>
-                <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-sans whitespace-pre-wrap">
+                <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-body whitespace-pre-wrap">
                   {server.description || 'No description provided by the server administrator.'}
                 </p>
               </div>

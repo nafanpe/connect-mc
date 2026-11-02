@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { Copy, Check, Lock } from 'lucide-react';
+import { trackServerEvent } from '@/lib/analytics';
 
-export default function CopyIpButton({ ipAddress, port, hideIp }) {
+export default function CopyIpButton({ serverId, ipAddress, port, hideIp }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyIp = (e) => {
@@ -15,9 +16,22 @@ export default function CopyIpButton({ ipAddress, port, hideIp }) {
       ? ipAddress 
       : (port && port !== 25565 ? `${ipAddress}:${port}` : ipAddress);
 
-    navigator.clipboard.writeText(fullAddress);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const markCopied = () => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      trackServerEvent(serverId, 'ip_copy');
+    };
+
+    try {
+      const result = navigator.clipboard?.writeText(fullAddress);
+      if (result?.then) {
+        result.then(markCopied).catch(() => {});
+      } else {
+        markCopied();
+      }
+    } catch {
+      markCopied();
+    }
   };
 
   if (hideIp) {

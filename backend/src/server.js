@@ -9,6 +9,7 @@ import './pingWorker.js'
 import authRoutes from './routes/auth.js'
 import serversRoute from './routes/servers.js'
 import adminRoute from './routes/admin.js'
+import trackRoute from './routes/track.js'
 
 const app = express()
 app.set('trust proxy', 1)
@@ -30,6 +31,9 @@ app.use(cors({
     credentials: true
 }))
 app.use(express.json())
+// Tracking fires on every card click / view / copy, so mount it before the
+// global API limiter and give it its own, more generous bucket.
+app.use('/api/track', trackRoute)
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/servers', serversRoute)
