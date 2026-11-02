@@ -23,7 +23,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-minecraft), Arial, Helvetica, sans-serif;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.065em;
 }
 
 /* Keep the original Geist fonts where Minecraft Ten would hurt readability. */
@@ -43,7 +43,7 @@ body {
 /* The vote button inside server cards still uses Minecraft Ten. */
 .font-original .font-minecraft {
   font-family: var(--font-minecraft), Arial, Helvetica, sans-serif;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.09em;
 }
 
 /* Minecraft-style action buttons */
@@ -60,7 +60,7 @@ body {
   color: #ffffff;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.1em;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
   box-shadow:
     inset 0 3px 0 0 var(--mc-btn-highlight),
