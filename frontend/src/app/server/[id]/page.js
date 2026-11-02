@@ -162,7 +162,7 @@ export default async function ServerDetailPage({ params }) {
             <div className="lg:col-span-4 space-y-6 md:space-y-8">
               <ServerDetailVote server={server} />
 
-              <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5 md:p-6">
+              <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5 md:p-6 font-original uppercase">
                 <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4">
                   Configuration
                 </h2>
