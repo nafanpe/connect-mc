@@ -131,7 +131,6 @@ export default async function ServerDetailPage({ params }) {
 
   const isOnline = server.status === 'online';
   const edition = (server.edition || 'java').toLowerCase();
-  const editionLabel = getEditionLabel(server.edition);
   const address = getServerAddress(server);
   const gamemodes = getGamemodes(server);
   const pageUrl = `${SITE_URL}/server/${server.id}`;
@@ -280,50 +279,6 @@ export default async function ServerDetailPage({ params }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
             <div className="lg:col-span-8 space-y-6 md:space-y-8">
               <ServerDetailCopyIp server={server} />
-
-              <div className="bg-[#1b1c20] border border-[#2d3038] rounded p-5 md:p-6 shadow-[0_4px_0_0_#0c0d0e]">
-                <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4 flex items-center gap-2">
-                  <span className="w-2 h-6 bg-[#3ca44a] inline-block rounded-sm"></span>
-                  {server.name} IP Address &amp; How to Join
-                </h2>
-
-                {server.hide_ip ? (
-                  <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
-                    {server.name} is a whitelisted {editionLabel} Minecraft server, so its IP address is shared privately with approved players.
-                    {server.discord_link
-                      ? ' Join the server Discord to apply for the whitelist.'
-                      : ' Contact the server owner to apply for the whitelist.'}
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
-                      The Minecraft server IP address for <strong className="text-[#f3f4f6]">{server.name}</strong> is{' '}
-                      <code className="mc-verbatim text-[#3ca44a] font-bold break-all">{address}</code>.
-                      {' '}It is a {editionLabel} server{gamemodes.length > 0 ? ` featuring ${gamemodes.join(', ')}` : ''}
-                      {' '}with {isOnline ? `${(server.players_online || 0).toLocaleString()} players online` : 'no players online right now'}.
-                    </p>
-
-                    <h3 className="mt-5 mb-3 text-xs font-black uppercase tracking-wider text-[#f3f4f6] font-mono">
-                      How to join {server.name}
-                    </h3>
-                    <ol className="list-decimal list-inside space-y-2 text-[14px] leading-relaxed text-[#9ca3af] font-sans">
-                      <li>
-                        Open Minecraft {edition === 'bedrock'
-                          ? 'Bedrock Edition (Windows, mobile, Xbox or PlayStation)'
-                          : edition === 'crossplay' || edition === 'both'
-                            ? 'Java or Bedrock Edition'
-                            : 'Java Edition'}.
-                      </li>
-                      <li>Go to <strong className="text-[#f3f4f6]">Multiplayer → Add Server</strong>.</li>
-                      <li>
-                        Enter <strong className="text-[#f3f4f6]">{server.name}</strong> as the name and{' '}
-                        <strong className="text-[#f3f4f6] break-all">{address}</strong> as the server address.
-                      </li>
-                      <li>Save the server, then select it and click <strong className="text-[#f3f4f6]">Join Server</strong>.</li>
-                    </ol>
-                  </>
-                )}
-              </div>
 
               <div className="bg-[#1b1c20] border border-[#2d3038] rounded p-5 md:p-6 shadow-[0_4px_0_0_#0c0d0e]">
                 <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4 flex items-center gap-2">
