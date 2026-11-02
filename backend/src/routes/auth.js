@@ -12,7 +12,7 @@ dotenv.config()
 
 const require = createRequire(import.meta.url)
 const disposableDomains = new Set(require('disposable-email-domains'))
-const resend = new Resend(process.env.RESEND_API_KEY)
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 const router = express.Router()
 
@@ -48,6 +48,10 @@ function generateToken() {
 }
 
 async function sendVerificationEmail(email, token) {
+    if (!resend) {
+        console.warn('RESEND_API_KEY is not set; skipping verification email to', email)
+        return
+    }
     const verifyUrl = `${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/verify-email?token=${token}`
     await resend.emails.send({
         from: 'ConnectMC <noreply@connectmc.in>',
@@ -223,10 +227,26 @@ router.post('/login', loginLimiter, async (req, res) => {
 })
 
 // ─── Google OAuth ─────────────────────────────────────────────────────────────
+// Work in local dev and production: use explicit env URLs when available,
+// otherwise fall back to the host the request came in on.
+function getBackendUrl(req) {
+    return process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`
+}
+
+function getFrontendUrl() {
+    return process.env.FRONTEND_URL || 'https://www.connectmc.in'
+}
+
 router.get('/google', (req, res) => {
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+        return res.status(500).json({
+            error: 'Google OAuth is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.'
+        })
+    }
+
     const params = new URLSearchParams({
         client_id: process.env.GOOGLE_CLIENT_ID,
-        redirect_uri: `${process.env.BACKEND_URL || 'https://connectmc.onrender.com'}/api/auth/google/callback`,
+        redirect_uri: `${getBackendUrl(req)}/api/auth/google/callback`,
         response_type: 'code',
         scope: 'openid email profile',
         access_type: 'offline',
@@ -237,8 +257,8 @@ router.get('/google', (req, res) => {
 
 router.get('/google/callback', async (req, res) => {
     const { code } = req.query
-    const FRONTEND_URL = process.env.FRONTEND_URL || 'https://www.connectmc.in'
-    const BACKEND_URL = process.env.BACKEND_URL || 'https://connectmc.onrender.com'
+    const FRONTEND_URL = getFrontendUrl()
+    const BACKEND_URL = getBackendUrl(req)
 
     if (!code) {
         return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`)
