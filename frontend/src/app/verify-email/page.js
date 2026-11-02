@@ -44,7 +44,7 @@ function VerifyEmailInner() {
             </div>
             <h2 className="text-xl font-black text-[#f3f4f6] font-mono uppercase tracking-wider">Email Verified!</h2>
             <p className="text-sm text-[#9ca3af]">Your account is now verified. You can vote for servers.</p>
-            <Link href="/login" className="inline-block bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-6 py-3 rounded uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:translate-y-[4px] active:shadow-none transition-all">
+            <Link href="/login" className="mc-btn inline-block bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-6 py-3 rounded uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:translate-y-[4px] active:shadow-none transition-all">
               Log In Now
             </Link>
           </>

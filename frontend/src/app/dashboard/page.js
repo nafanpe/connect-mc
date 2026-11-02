@@ -121,7 +121,7 @@ export default function Dashboard() {
           </div>
           <button 
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#9ca3af] hover:text-[#e53935] py-2 rounded text-[10px] font-black uppercase tracking-widest font-mono transition-colors shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none"
+            className="mc-btn mc-btn--secondary w-full flex items-center justify-center gap-2 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#9ca3af] hover:text-[#e53935] py-2 rounded text-[10px] font-black uppercase tracking-widest font-mono transition-colors shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none"
           >
             <LogOut size={12} /> Logout
           </button>
@@ -149,7 +149,7 @@ export default function Dashboard() {
           
           <Link
             href="/add"
-            className="bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all whitespace-nowrap"
+            className="mc-btn bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all whitespace-nowrap"
           >
             <PlusSquare size={16} /> Add New Server
           </Link>
@@ -224,14 +224,14 @@ export default function Dashboard() {
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <button
                           onClick={() => handleCopyIp(server.id, server.ip_address, server.port)}
-                          className="flex items-center gap-1.5 bg-[#16171b] border border-[#2d3038] text-[#9ca3af] hover:text-[#f3f4f6] px-2 py-1 rounded font-mono transition-colors"
+                          className="mc-btn mc-btn--secondary flex items-center gap-1.5 bg-[#16171b] border border-[#2d3038] text-[#9ca3af] hover:text-[#f3f4f6] px-2 py-1 rounded font-mono transition-colors"
                         >
                           <Copy size={12} />
                           {copiedId === server.id ? 'Copied!' : server.ip_address}
                         </button>
                         
                         {server.discord_link && (
-                          <a href={server.discord_link} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 bg-[#5865F2]/10 border border-[#5865F2]/30 text-[#5865F2] hover:bg-[#5865F2]/20 px-2 py-1 rounded font-mono transition-colors">
+                          <a href={server.discord_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--discord flex items-center gap-1.5 bg-[#5865F2]/10 border border-[#5865F2]/30 text-[#5865F2] hover:bg-[#5865F2]/20 px-2 py-1 rounded font-mono transition-colors">
                             <MessageSquare size={12} /> Discord
                           </a>
                         )}
@@ -250,14 +250,14 @@ export default function Dashboard() {
                     <div className="flex items-center gap-3 w-full sm:w-auto">
                       <Link
                         href={`/add?edit=${server.id}`} // Or a dedicated /edit route
-                        className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#f3f4f6] font-bold text-xs px-4 py-2.5 rounded uppercase tracking-wider font-mono shadow-[0_3px_0_0_#0c0d0e] active:translate-y-[3px] active:shadow-none transition-all"
+                        className="mc-btn mc-btn--secondary flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#f3f4f6] font-bold text-xs px-4 py-2.5 rounded uppercase tracking-wider font-mono shadow-[0_3px_0_0_#0c0d0e] active:translate-y-[3px] active:shadow-none transition-all"
                       >
                         <Pencil size={14} /> Edit
                       </Link>
                       
                       <button
                         onClick={() => handleDelete(server.id, server.name)}
-                        className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#e53935] hover:bg-[#ff5252] border border-[#b71c1c] text-[#ffffff] font-bold text-xs px-4 py-2.5 rounded uppercase tracking-wider font-mono shadow-[0_3px_0_0_#93000a] active:translate-y-[3px] active:shadow-none transition-all"
+                        className="mc-btn mc-btn--danger flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#e53935] hover:bg-[#ff5252] border border-[#b71c1c] text-[#ffffff] font-bold text-xs px-4 py-2.5 rounded uppercase tracking-wider font-mono shadow-[0_3px_0_0_#93000a] active:translate-y-[3px] active:shadow-none transition-all"
                       >
                         <Trash2 size={14} /> Delete
                       </button>

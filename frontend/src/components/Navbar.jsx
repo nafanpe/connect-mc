@@ -29,7 +29,7 @@ export default function Navbar() {
         <div className="flex items-center gap-4">
           <Link
             href="/add"
-            className="hidden sm:flex items-center gap-1.5 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#f3f4f6] font-bold text-xs px-3.5 py-1.5 rounded uppercase tracking-wider transition-colors font-mono shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none"
+            className="mc-btn mc-btn--secondary hidden sm:flex items-center gap-1.5 bg-[#22242a] hover:bg-[#2d3038] border border-[#2d3038] text-[#f3f4f6] font-bold text-xs px-3.5 py-1.5 rounded uppercase tracking-wider transition-colors font-mono shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none"
           >
             <PlusSquare size={14} />
             <span>Add Server</span>

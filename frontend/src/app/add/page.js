@@ -382,7 +382,7 @@ function ServerForm() {
                     key={mode}
                     type="button"
                     onClick={() => toggleGamemode(mode.toLowerCase())}
-                    className={`text-xs font-mono font-bold px-3 py-1.5 rounded transition-all active:translate-y-[2px] active:shadow-none ${
+                    className={`mc-btn ${isSelected ? '' : 'mc-btn--secondary'} text-xs font-mono font-bold px-3 py-1.5 rounded transition-all active:translate-y-[2px] active:shadow-none ${
                       isSelected 
                         ? 'bg-[#3ca44a] text-[#00320b] border border-[#47c458] shadow-[0_2px_0_0_#1e5c2b]' 
                         : 'bg-[#1b1c20] text-[#9ca3af] border border-[#2d3038] hover:border-[#9ca3af] shadow-[0_2px_0_0_#0c0d0e]'
@@ -481,7 +481,7 @@ function ServerForm() {
             <button
               type="button"
               onClick={() => router.push('/dashboard')}
-              className="text-xs font-black uppercase font-mono text-[#9ca3af] hover:text-[#f3f4f6] flex items-center gap-2 transition-colors"
+              className="mc-btn mc-btn--secondary text-xs font-black uppercase font-mono text-[#9ca3af] hover:text-[#f3f4f6] px-4 py-2.5 flex items-center gap-2 transition-colors"
             >
               <X size={16} /> Cancel
             </button>
@@ -489,7 +489,7 @@ function ServerForm() {
             <button
               type="submit"
               disabled={saving}
-              className="bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-8 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+              className="mc-btn bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-8 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
               {saving ? <Activity size={16} className="animate-spin" /> : <Save size={16} />}
               {saving ? 'Processing...' : 'Submit Server'}

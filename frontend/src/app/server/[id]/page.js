@@ -111,18 +111,18 @@ export default async function ServerDetailPage({ params }) {
 
             <div className="flex flex-wrap gap-3 w-full xl:w-auto xl:justify-end shrink-0 pt-2 xl:pt-0 border-t border-[#2d3038] xl:border-0 mt-2 xl:mt-0">
               {server.website_link && (
-                <a href={server.website_link} target="_blank" rel="noreferrer" className="flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] bg-[#22242a] border border-[#2d3038] hover:border-[#9ca3af] px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <a href={server.website_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--secondary flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] bg-[#22242a] border border-[#2d3038] hover:border-[#9ca3af] px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <Globe size={16} className="shrink-0" /> Website
                 </a>
               )}
               {server.discord_link && (
-                <a href={server.discord_link} target="_blank" rel="noreferrer" className="flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#5865F2] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#5865F2] hover:bg-[#5865F2]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <a href={server.discord_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--discord flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#5865F2] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#5865F2] hover:bg-[#5865F2]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <span className="w-4 h-4 bg-current opacity-90 shrink-0" style={{ WebkitMaskImage: "url('/discord-logo.svg')", WebkitMaskSize: "contain", WebkitMaskRepeat: "no-repeat", WebkitMaskPosition: "center", maskImage: "url('/discord-logo.svg')", maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }} /> 
                   Discord
                 </a>
               )}
               {server.youtube_link && (
-                <a href={server.youtube_link} target="_blank" rel="noreferrer" className="flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#e53935] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#e53935] hover:bg-[#e53935]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
+                <a href={server.youtube_link} target="_blank" rel="noreferrer" className="mc-btn mc-btn--danger flex-1 justify-center sm:flex-none flex items-center gap-2 text-[#e53935] hover:text-[#fff] bg-[#22242a] border border-[#2d3038] hover:border-[#e53935] hover:bg-[#e53935]/10 px-4 py-2.5 md:py-2 rounded font-mono text-xs font-bold transition-all shadow-[0_2px_0_0_#0c0d0e] active:translate-y-[2px] active:shadow-none">
                   <Youtube size={18} className="shrink-0" /> YouTube
                 </a>
               )}
@@ -162,7 +162,7 @@ export default async function ServerDetailPage({ params }) {
             <div className="lg:col-span-4 space-y-6 md:space-y-8">
               <ServerDetailVote server={server} />
 
-              <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5 md:p-6 font-original uppercase">
+              <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5 md:p-6 font-original font-extrabold uppercase">
                 <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4">
                   Configuration
                 </h2>

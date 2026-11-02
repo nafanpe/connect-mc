@@ -46,6 +46,89 @@ body {
   letter-spacing: 0.025em;
 }
 
+/* Minecraft-style action buttons */
+.mc-btn {
+  --mc-btn-bg: #2f9e43;
+  --mc-btn-bg-hover: #38ad4f;
+  --mc-btn-edge: #0b3d18;
+  --mc-btn-highlight: #5cc96a;
+  --mc-btn-shadow: #08250e;
+  position: relative;
+  border: 2px solid var(--mc-btn-edge);
+  border-radius: 0;
+  background: var(--mc-btn-bg);
+  color: #ffffff;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 3px 0 0 var(--mc-btn-highlight),
+    inset 0 -4px 0 0 var(--mc-btn-edge),
+    0 4px 0 0 var(--mc-btn-shadow);
+  cursor: pointer;
+  translate: 0 0;
+  transition: background-color 120ms ease, translate 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.mc-btn:hover {
+  background: var(--mc-btn-bg-hover);
+}
+
+.mc-btn:active {
+  translate: 0 3px;
+  box-shadow:
+    inset 0 3px 0 0 var(--mc-btn-highlight),
+    inset 0 -4px 0 0 var(--mc-btn-edge),
+    0 1px 0 0 var(--mc-btn-shadow);
+}
+
+.mc-btn:focus-visible {
+  outline: 2px solid #d9fbe0;
+  outline-offset: 2px;
+}
+
+.mc-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  translate: 0 0;
+  filter: grayscale(0.25);
+}
+
+.mc-btn--secondary {
+  --mc-btn-bg: #2a2d34;
+  --mc-btn-bg-hover: #363a43;
+  --mc-btn-edge: #0a0b0d;
+  --mc-btn-highlight: #4b505b;
+  --mc-btn-shadow: #050506;
+}
+
+.mc-btn--danger {
+  --mc-btn-bg: #d32f2f;
+  --mc-btn-bg-hover: #e53935;
+  --mc-btn-edge: #5e0b0b;
+  --mc-btn-highlight: #ef5350;
+  --mc-btn-shadow: #2c0505;
+}
+
+.mc-btn--discord {
+  --mc-btn-bg: #5865f2;
+  --mc-btn-bg-hover: #6d78f2;
+  --mc-btn-edge: #2b35b3;
+  --mc-btn-highlight: #7b86ff;
+  --mc-btn-shadow: #1a2070;
+}
+
+.mc-btn--light {
+  --mc-btn-bg: #ffffff;
+  --mc-btn-bg-hover: #f3f4f6;
+  --mc-btn-edge: #8b909a;
+  --mc-btn-highlight: #ffffff;
+  --mc-btn-shadow: #4b5563;
+  color: #111827;
+  text-shadow: none;
+}
+
 @keyframes toast-enter {
   0% {
     opacity: 0;

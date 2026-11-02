@@ -119,7 +119,7 @@ function AuthGatewayInner() {
               <button
                 onClick={handleGoogleLogin}
                 type="button"
-                className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-800 font-bold text-sm py-3 rounded border border-gray-200 transition-all shadow-[0_2px_0_0_#d1d5db] active:translate-y-[2px] active:shadow-none font-sans"
+                className="mc-btn mc-btn--light w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-800 font-bold text-sm py-3 rounded border border-gray-200 transition-all shadow-[0_2px_0_0_#d1d5db] active:translate-y-[2px] active:shadow-none font-sans"
               >
                 <GoogleIcon />
                 Continue with Google
@@ -155,7 +155,7 @@ function AuthGatewayInner() {
                 </div>
 
                 <button type="submit" disabled={loading}
-                  className="w-full mt-1 bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-5 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+                  className="mc-btn w-full mt-1 bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm px-5 py-3.5 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} strokeWidth={2.5} />}
                   <span>{loading ? 'Authenticating...' : 'Log In To Dashboard'}</span>

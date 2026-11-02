@@ -79,7 +79,7 @@ export default function ServerList({ initialServers, initialTotal, initialTotalP
                 <button
                   onClick={() => fetchPage(page - 1)}
                   disabled={page === 1 || loading}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-mono font-bold border border-[#2d3038] bg-[#16171b] text-[#9ca3af] hover:text-[#f3f4f6] hover:border-[#3ca44a] disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  className="mc-btn mc-btn--secondary flex items-center gap-1 px-3 py-1.5 rounded text-xs font-mono font-bold border border-[#2d3038] bg-[#16171b] text-[#9ca3af] hover:text-[#f3f4f6] hover:border-[#3ca44a] disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
                   <ChevronLeft size={14} /> Prev
                 </button>
@@ -100,7 +100,7 @@ export default function ServerList({ initialServers, initialTotal, initialTotalP
                         key={p}
                         onClick={() => fetchPage(p)}
                         disabled={loading}
-                        className={`w-8 h-8 rounded text-xs font-mono font-bold border transition-all
+                        className={`mc-btn ${p === page ? '' : 'mc-btn--secondary'} w-8 h-8 rounded text-xs font-mono font-bold border transition-all
                           ${p === page
                             ? 'bg-[#3ca44a] border-[#47c458] text-[#00320b] shadow-[0_2px_0_0_#1e5c2b]'
                             : 'bg-[#16171b] border-[#2d3038] text-[#9ca3af] hover:text-[#f3f4f6] hover:border-[#3ca44a]'
@@ -115,7 +115,7 @@ export default function ServerList({ initialServers, initialTotal, initialTotalP
                 <button
                   onClick={() => fetchPage(page + 1)}
                   disabled={page === totalPages || loading}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-mono font-bold border border-[#2d3038] bg-[#16171b] text-[#9ca3af] hover:text-[#f3f4f6] hover:border-[#3ca44a] disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  className="mc-btn mc-btn--secondary flex items-center gap-1 px-3 py-1.5 rounded text-xs font-mono font-bold border border-[#2d3038] bg-[#16171b] text-[#9ca3af] hover:text-[#f3f4f6] hover:border-[#3ca44a] disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
                   Next <ChevronRight size={14} />
                 </button>

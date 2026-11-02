@@ -34,7 +34,7 @@ export function ServerDetailCopyIp({ server }) {
       ) : (
         <button
           onClick={handleCopyIp}
-          className={`flex items-center gap-2 px-6 py-3.5 md:py-3 rounded font-mono font-bold transition-all w-full md:w-auto justify-center shrink-0 shadow-[0_4px_0_0_#0c0d0e] active:translate-y-[4px] active:shadow-[0_0_0_0_transparent] ${
+          className={`mc-btn ${copied ? '' : 'mc-btn--secondary'} flex items-center gap-2 px-6 py-3.5 md:py-3 rounded font-mono font-bold transition-all w-full md:w-auto justify-center shrink-0 shadow-[0_4px_0_0_#0c0d0e] active:translate-y-[4px] active:shadow-[0_0_0_0_transparent] ${
             copied 
               ? 'bg-[#3ca44a] border border-[#47c458] text-[#00320b] shadow-[0_4px_0_0_#1e5c2b]' 
               : 'bg-[#22242a] border border-[#2d3038] text-[#f3f4f6] hover:border-[#3ca44a] hover:text-[#3ca44a]'
@@ -88,7 +88,7 @@ export function ServerDetailVote({ server }) {
       <button
         onClick={handleVote}
         disabled={voting}
-        className="w-full cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm py-4 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+        className="mc-btn w-full cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-sm py-4 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none"
       >
         {voting ? <Activity size={18} className="animate-spin" /> : <ThumbsUp size={18} strokeWidth={2.5} />}
         {voting ? 'CASTING VOTE...' : 'CAST VOTE (+1)'}

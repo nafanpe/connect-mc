@@ -17,7 +17,7 @@ export default function Sidebar() {
         {/* Tactile Block Button */}
         <Link
           href="/add"
-          className="w-full bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs uppercase tracking-wider py-3 rounded flex justify-center items-center gap-2 shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all font-mono"
+          className="mc-btn w-full bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs uppercase tracking-wider py-3 rounded flex justify-center items-center gap-2 shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all font-mono"
         >
           Submit Server (Free)
         </Link>
@@ -50,7 +50,7 @@ export default function Sidebar() {
           href="https://discord.gg/gQ4pgy33GC"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full bg-[#5865F2] hover:bg-[#6d78f2] border border-[#6d78f2] text-white font-black text-xs uppercase tracking-wider py-3 rounded flex justify-center items-center gap-2 shadow-[0_4px_0_0_#3f4bd4] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all font-mono"
+          className="mc-btn mc-btn--discord w-full bg-[#5865F2] hover:bg-[#6d78f2] border border-[#6d78f2] text-white font-black text-xs uppercase tracking-wider py-3 rounded flex justify-center items-center gap-2 shadow-[0_4px_0_0_#3f4bd4] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all font-mono"
         >
           <span 
             className="w-4 h-4 bg-white"
