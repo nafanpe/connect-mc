@@ -224,7 +224,7 @@ export default function Dashboard() {
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <button
                           onClick={() => handleCopyIp(server.id, server.ip_address, server.port)}
-                          className="mc-btn mc-btn--secondary flex items-center gap-1.5 bg-[#16171b] border border-[#2d3038] text-[#9ca3af] hover:text-[#f3f4f6] px-2 py-1 rounded font-mono transition-colors"
+                          className="mc-btn mc-btn--secondary mc-verbatim flex items-center gap-1.5 bg-[#16171b] border border-[#2d3038] text-[#9ca3af] hover:text-[#f3f4f6] px-2 py-1 rounded transition-colors"
                         >
                           <Copy size={12} />
                           {copiedId === server.id ? 'Copied!' : server.ip_address}

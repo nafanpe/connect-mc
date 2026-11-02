@@ -22,7 +22,7 @@ export function ServerDetailCopyIp({ server }) {
     <div className="bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6">
       <div className="space-y-1 w-full md:w-auto text-center md:text-left min-w-0">
         <p className="text-[10px] font-mono font-bold text-[#9ca3af] uppercase tracking-widest">Server IP & Port</p>
-        <div className="font-mono text-lg sm:text-xl md:text-2xl font-bold text-[#3ca44a] tracking-tight break-all">
+        <div className="mc-verbatim text-lg sm:text-xl md:text-2xl font-bold text-[#3ca44a] tracking-tight break-all">
           {server.hide_ip ? 'HIDDEN IP ADDRESS' : server.ip_address}
         </div>
       </div>

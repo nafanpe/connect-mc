@@ -220,7 +220,7 @@ function ServerForm() {
                   required
                   value={formData.ip_address}
                   onChange={handleChange}
-                  className="w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-3 pl-9 pr-4 text-sm text-[#f3f4f6] font-mono focus:outline-none focus:border-[#3ca44a] transition-colors"
+                  className="mc-verbatim w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-3 pl-9 pr-4 text-sm text-[#f3f4f6] focus:outline-none focus:border-[#3ca44a] transition-colors"
                   placeholder="flamesmp.connectmc.in"
                 />
               </div>
@@ -382,7 +382,7 @@ function ServerForm() {
                     key={mode}
                     type="button"
                     onClick={() => toggleGamemode(mode.toLowerCase())}
-                    className={`mc-btn ${isSelected ? '' : 'mc-btn--secondary'} text-xs font-mono font-bold px-3 py-1.5 rounded transition-all active:translate-y-[2px] active:shadow-none ${
+                    className={`mc-btn ${isSelected ? '' : 'mc-btn--secondary'} text-xs font-readable px-3 py-1.5 rounded transition-all active:translate-y-[2px] active:shadow-none ${
                       isSelected 
                         ? 'bg-[#3ca44a] text-[#00320b] border border-[#47c458] shadow-[0_2px_0_0_#1e5c2b]' 
                         : 'bg-[#1b1c20] text-[#9ca3af] border border-[#2d3038] hover:border-[#9ca3af] shadow-[0_2px_0_0_#0c0d0e]'

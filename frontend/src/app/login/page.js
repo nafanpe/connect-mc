@@ -139,7 +139,7 @@ function AuthGatewayInner() {
                   <div className="relative">
                     <span className="absolute inset-y-0 left-3 flex items-center text-[#9ca3af]"><Mail size={14} /></span>
                     <input type="email" name="email" required value={formData.email} onChange={handleChange}
-                      className="w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-2.5 pl-9 pr-3 text-sm text-[#f3f4f6] font-mono focus:outline-none focus:border-[#3ca44a] transition-colors"
+                      className="mc-verbatim w-full bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] rounded py-2.5 pl-9 pr-3 text-sm text-[#f3f4f6] focus:outline-none focus:border-[#3ca44a] transition-colors"
                       placeholder="flames@gmail.com" />
                   </div>
                 </div>

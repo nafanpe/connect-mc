@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Minecraft Ten only ships one weight, so stop the browser faux-bolding it. */
+html {
+  font-synthesis-weight: none;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -126,6 +131,24 @@ body {
   --mc-btn-highlight: #ffffff;
   --mc-btn-shadow: #4b5563;
   color: #111827;
+  text-shadow: none;
+}
+
+/* Geist for small labels where Minecraft Ten is hard to read at size.
+   Keeps the uppercase treatment but adds real weight. */
+.font-readable {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+/* Content that must keep its original letter case (IPs, email addresses). */
+.mc-verbatim,
+.mc-btn.mc-verbatim {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: normal;
   text-shadow: none;
 }
 
