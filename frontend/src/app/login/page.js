@@ -85,10 +85,10 @@ function AuthGatewayInner() {
         <Link href="/" className="flex items-center gap-2 text-[#9ca3af] hover:text-[#f3f4f6] transition-colors uppercase tracking-wider">
           <ArrowLeft size={14} /> Back to Server Directory
         </Link>
-        <div className="flex items-center gap-2 text-[#9ca3af]">
+        {/* <div className="flex items-center gap-2 text-[#9ca3af]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#3ca44a] inline-block animate-pulse shadow-[0_0_8px_#3ca44a]"></span>
           <span>Auth Gateway : Online</span>
-        </div>
+        </div> */}
       </div>
 
       <main className="flex-1 flex items-center justify-center p-6">

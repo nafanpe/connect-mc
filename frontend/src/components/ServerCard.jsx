@@ -45,7 +45,7 @@ export default function ServerCard({ server, rank }) {
               </h3>
             </Link>
 
-            {(edition === 'java' || edition === 'crossplay') && (
+            {/* {(edition === 'java' || edition === 'crossplay') && (
               <span className="bg-[#22242a] border border-[#2d3038] text-[#e53935] font-bold text-[9px] px-1.5 py-0.5 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
                 Java
               </span>
@@ -54,7 +54,7 @@ export default function ServerCard({ server, rank }) {
               <span className="bg-[#22242a] border border-[#2d3038] text-[#00d2d3] font-bold text-[9px] px-1.5 py-0.5 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
                 Bedrock
               </span>
-            )}
+            )} */}
 
             {server.is_golden_partner && (
               <span className="bg-[#f59e0b]/10 border border-[#f59e0b]/50 text-[#f59e0b] font-black text-[9px] px-2 py-0.5 rounded tracking-widest uppercase font-mono shadow-[0_2px_0_0_#ca8100]">

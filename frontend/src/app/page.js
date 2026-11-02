@@ -56,8 +56,7 @@ export default async function Home() {
             Kerala Minecraft Server List
           </h1>
           <p className="text-[#9ca3af] text-base mt-2 font-sans max-w-2xl">
-            Discover and vote for the best Mallu SMP, lifesteal, survival, bedwars, and anarchy Minecraft servers from Kerala & India. 
-            Java Edition, Bedrock (MCPE), and crossplay servers — ranked by the community.
+            Discover and vote for the best Mallu Minecraft servers from Kerala <br></br> — ranked by the community.
           </p>
         </section>
 

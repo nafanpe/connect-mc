@@ -11,7 +11,7 @@ const voteLimiter = rateLimit({
     max: 4, // max 4 votes per hour per IP
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: "Vote quota finished. Try again later." }
+    message: { error: "Only 4 vote per hour. try again later." }
 })
 
 const VALID_GAMEMODES = [
