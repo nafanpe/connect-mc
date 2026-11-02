@@ -25,11 +25,12 @@ const minecraftTen = localFont({
 
 export const metadata = {
   metadataBase: new URL('https://www.connectmc.in'),
+  applicationName: "Connect MC",
   title: {
-    default: "Connect MC – Best Kerala Minecraft Server List | Mallu SMP, MCPE & Java Directory",
-    template: "%s | Connect MC – Kerala Minecraft Servers"
+    default: "Kerala Minecraft Server List – IPs, Ports & Live Players | Connect MC",
+    template: "%s | Connect MC"
   },
-  description: "Connect MC is Kerala's #1 Minecraft server list. Find, vote, and join the best Mallu SMPs, lifesteal, survival, bedwars, anarchy, and crossplay servers. Browse Java & Bedrock (MCPE) servers from India with live player counts and easy IP copy.",
+  description: "Connect MC is Kerala's #1 Minecraft server list. Find, vote, and join the best Mallu SMPs, lifesteal, survival, bedwars, anarchy, and crossplay servers. Browse Java & Bedrock (MCPE) server IP addresses and ports from India with live player counts.",
   keywords: [
     "ConnectMC", "Connect MC", "connectmc.in",
     "Kerala Minecraft servers", "Kerala Minecraft server list",
@@ -51,9 +52,6 @@ export const metadata = {
     "free Minecraft server list", "vote Minecraft server",
     "Minecraft multiplayer India"
   ],
-  alternates: {
-    canonical: 'https://www.connectmc.in',
-  },
   robots: {
     index: true,
     follow: true,

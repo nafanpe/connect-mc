@@ -1,53 +1,66 @@
-export default async function sitemap() {
-  const baseUrl = 'https://www.connectmc.in';
+export const revalidate = 3600;
 
-  // Static pages that should always be indexed
+const BASE_URL = 'https://www.connectmc.in';
+const PAGE_SIZE = 250;
+const MAX_PAGES = 40; // Keeps the sitemap well under Google's 50,000 URL limit.
+
+async function getAllServers() {
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  const servers = [];
+  let page = 1;
+  let totalPages = 1;
+
+  try {
+    do {
+      const response = await fetch(
+        `${backendUrl}/api/servers?page=${page}&limit=${PAGE_SIZE}`,
+        { next: { revalidate: 3600 } }
+      );
+
+      if (!response.ok) break;
+
+      const data = await response.json();
+      servers.push(...(data.servers || []));
+      totalPages = Math.min(data.totalPages || 1, MAX_PAGES);
+      page += 1;
+    } while (page <= totalPages);
+  } catch (error) {
+    console.error('Sitemap server fetch failed:', error);
+  }
+
+  return servers;
+}
+
+export default async function sitemap() {
+  const servers = await getAllServers();
+
   const staticRoutes = [
     {
-      url: baseUrl,
+      url: BASE_URL,
       lastModified: new Date(),
       changeFrequency: 'hourly',
       priority: 1,
     },
     {
-      url: `${baseUrl}/add`,
+      url: `${BASE_URL}/servers`,
       lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
+      changeFrequency: 'hourly',
+      priority: 0.9,
     },
     {
-      url: `${baseUrl}/login`,
+      url: `${BASE_URL}/add`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
-      priority: 0.3,
+      priority: 0.6,
     },
   ];
 
-  try {
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    
-    const response = await fetch(`${backendUrl}/api/servers`, { 
-      next: { revalidate: 3600 } 
-    });
-    
-    if (!response.ok) throw new Error('Failed to fetch servers');
-    
-    const data = await response.json();
+  const serverRoutes = servers.map((server) => ({
+    url: `${BASE_URL}/server/${server.id}`,
+    lastModified: server.created_at ? new Date(server.created_at) : new Date(),
+    changeFrequency: 'daily',
+    priority: 0.8,
+  }));
 
-    // If you add individual server pages in the future, 
-    // uncomment and adjust this:
-    // const dynamicRoutes = data.servers.map((server) => ({
-    //   url: `${baseUrl}/server/${server.id}`,
-    //   lastModified: new Date(), 
-    //   changeFrequency: 'daily',
-    //   priority: 0.8,
-    // }));
-    // return [...staticRoutes, ...dynamicRoutes];
-
-    return staticRoutes;
-    
-  } catch (error) {
-    console.error("Sitemap generation failed: ", error);
-    return staticRoutes; 
-  }
+  return [...staticRoutes, ...serverRoutes];
 }

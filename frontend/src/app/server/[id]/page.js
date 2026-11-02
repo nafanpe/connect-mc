@@ -4,32 +4,120 @@ import Footer from '@/components/Footer';
 import { Server, Lock, Globe, ShieldAlert, ShieldCheck, Gamepad2, ArrowLeft } from 'lucide-react';
 import { Youtube } from "@mynaui/icons-react";
 import Link from 'next/link';
+import { getEditionLabel, getGamemodes, getServerAddress } from '@/lib/minecraft';
 import { ServerDetailCopyIp, ServerDetailVote } from './ServerDetailClient';
 
-async function getServer(id) {
-  try {
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    const res = await fetch(`${backendUrl}/api/servers/${id}`, {
-      next: { revalidate: 60 },
-    });
+const SITE_URL = 'https://www.connectmc.in';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    if (!res.ok) return null;
+// Revalidate server pages every minute so IPs, player counts and status stay fresh.
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+  try {
+    const res = await fetch(`${backendUrl}/api/servers?page=1&limit=500`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+
     const data = await res.json();
-    return data.server;
-  } catch (err) {
-    console.error('Failed to load server:', err);
-    return null;
+    return (data.servers || []).map((server) => ({ id: String(server.id) }));
+  } catch (error) {
+    console.error('Failed to prebuild server pages:', error);
+    return [];
   }
+}
+
+async function getServer(id) {
+  // Server IDs are UUIDs. Reject anything else before hitting the API so bad
+  // URLs return a clean 404 instead of a backend 500.
+  if (!UUID_PATTERN.test(id)) return null;
+
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  const res = await fetch(`${backendUrl}/api/servers/${id}`, {
+    next: { revalidate: 60 },
+  });
+
+  // A real 404 should stay a 404. Other failures must not turn into soft 404s
+  // for search engines, so let them bubble up as a server error instead.
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Failed to load server: ${res.status}`);
+
+  const data = await res.json();
+  return data.server || null;
 }
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const server = await getServer(id);
-  if (!server) return { title: 'Server Not Found | Connect MC' };
+
+  if (!server) {
+    return {
+      title: { absolute: 'Server Not Found | Connect MC' },
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const editionLabel = getEditionLabel(server.edition);
+  const address = getServerAddress(server);
+  const gamemodes = getGamemodes(server);
+  const modeText = gamemodes.length ? ` ${gamemodes.slice(0, 3).join(', ')}` : '';
+  const url = `/server/${server.id}`;
+
+  const title = server.hide_ip
+    ? { absolute: `${server.name} Minecraft Server (Whitelist Only) | Connect MC` }
+    : { absolute: `${server.name} IP Address & Port – ${editionLabel} Minecraft Server | Connect MC` };
+
+  const description = server.hide_ip
+    ? `${server.name} is a whitelist-only ${editionLabel} Minecraft server. See details, live player count and how to apply for access on Connect MC.`
+    : `${server.name} Minecraft server IP: ${address}. ${editionLabel} server${modeText ? ` with${modeText}` : ''}. Live player count, port and voting on Connect MC.`;
+
+  const keywords = [
+    server.name,
+    `${server.name} IP`,
+    `${server.name} IP address`,
+    `${server.name} server IP`,
+    `${server.name} port`,
+    `${server.name} Minecraft server`,
+    ...gamemodes.map((mode) => `${mode} Minecraft server`),
+    `${editionLabel} Minecraft server`,
+    'Minecraft server IP address',
+    'Minecraft server list',
+    'Kerala Minecraft server',
+    'Indian Minecraft server',
+  ];
 
   return {
-    title: `${server.name} - Minecraft Server | Connect MC`,
-    description: server.description || `Join ${server.name}, a top Minecraft server on Connect MC.`,
+    title,
+    description,
+    keywords,
+    alternates: {
+      canonical: url,
+    },
+    openGraph: {
+      title: `${server.name} IP Address & Port | Minecraft Server`,
+      description,
+      url,
+      siteName: 'Connect MC',
+      locale: 'en_IN',
+      type: 'website',
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: `${server.name} Minecraft server IP and details`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${server.name} IP Address & Port`,
+      description,
+      images: ['/og-image.png'],
+    },
   };
 }
 
@@ -43,15 +131,71 @@ export default async function ServerDetailPage({ params }) {
 
   const isOnline = server.status === 'online';
   const edition = (server.edition || 'java').toLowerCase();
+  const editionLabel = getEditionLabel(server.edition);
+  const address = getServerAddress(server);
+  const gamemodes = getGamemodes(server);
+  const pageUrl = `${SITE_URL}/server/${server.id}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "GameServer",
+    "@id": `${pageUrl}#server`,
     "name": server.name,
-    "description": server.description || `Join ${server.name}, a top Minecraft server.`,
-    "url": `https://www.connectmc.in/server/${server.id}`,
+    "description": server.description || `Join ${server.name}, a top Minecraft server on Connect MC.`,
+    "url": pageUrl,
     "serverStatus": isOnline ? "Online" : "Offline",
     "playersOnline": server.players_online || 0,
+    "game": {
+      "@type": "VideoGame",
+      "name": "Minecraft",
+      "gamePlatform": edition === 'bedrock'
+        ? ["Android", "iOS", "Windows", "Xbox", "PlayStation", "Nintendo Switch"]
+        : edition === 'crossplay' || edition === 'both'
+          ? ["Windows", "macOS", "Linux", "Android", "iOS", "Xbox", "PlayStation", "Nintendo Switch"]
+          : ["Windows", "macOS", "Linux"],
+    },
+    "applicationCategory": "Game",
+    "operatingSystem": edition === 'java' ? "Windows, macOS, Linux" : "Windows, macOS, Linux, Android, iOS, Xbox, PlayStation, Nintendo Switch",
+    "inLanguage": ["en", "ml"],
+    "isPartOf": {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      "name": "Connect MC",
+      "url": SITE_URL,
+    },
+    ...(server.hide_ip
+      ? {}
+      : {
+          "identifier": {
+            "@type": "PropertyValue",
+            "propertyID": "serverAddress",
+            "value": address,
+          },
+        }),
+    ...(server.discord_link || server.website_link || server.youtube_link
+      ? {
+          "sameAs": [server.website_link, server.discord_link, server.youtube_link].filter(Boolean),
+        }
+      : {}),
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Minecraft Servers",
+        "item": `${SITE_URL}/servers`,
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": server.name,
+        "item": pageUrl,
+      },
+    ],
   };
 
   return (
@@ -59,6 +203,10 @@ export default async function ServerDetailPage({ params }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <div className="min-h-screen bg-[#121316] text-[#e3e2e7] flex flex-col selection:bg-[#3ca44a] selection:text-[#00320b]">
         <Navbar />
@@ -135,6 +283,50 @@ export default async function ServerDetailPage({ params }) {
 
               <div className="bg-[#1b1c20] border border-[#2d3038] rounded p-5 md:p-6 shadow-[0_4px_0_0_#0c0d0e]">
                 <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4 flex items-center gap-2">
+                  <span className="w-2 h-6 bg-[#3ca44a] inline-block rounded-sm"></span>
+                  {server.name} IP Address &amp; How to Join
+                </h2>
+
+                {server.hide_ip ? (
+                  <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
+                    {server.name} is a whitelisted {editionLabel} Minecraft server, so its IP address is shared privately with approved players.
+                    {server.discord_link
+                      ? ' Join the server Discord to apply for the whitelist.'
+                      : ' Contact the server owner to apply for the whitelist.'}
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-[14px] md:text-[15px] leading-relaxed text-[#9ca3af] font-sans">
+                      The Minecraft server IP address for <strong className="text-[#f3f4f6]">{server.name}</strong> is{' '}
+                      <code className="mc-verbatim text-[#3ca44a] font-bold break-all">{address}</code>.
+                      {' '}It is a {editionLabel} server{gamemodes.length > 0 ? ` featuring ${gamemodes.join(', ')}` : ''}
+                      {' '}with {isOnline ? `${(server.players_online || 0).toLocaleString()} players online` : 'no players online right now'}.
+                    </p>
+
+                    <h3 className="mt-5 mb-3 text-xs font-black uppercase tracking-wider text-[#f3f4f6] font-mono">
+                      How to join {server.name}
+                    </h3>
+                    <ol className="list-decimal list-inside space-y-2 text-[14px] leading-relaxed text-[#9ca3af] font-sans">
+                      <li>
+                        Open Minecraft {edition === 'bedrock'
+                          ? 'Bedrock Edition (Windows, mobile, Xbox or PlayStation)'
+                          : edition === 'crossplay' || edition === 'both'
+                            ? 'Java or Bedrock Edition'
+                            : 'Java Edition'}.
+                      </li>
+                      <li>Go to <strong className="text-[#f3f4f6]">Multiplayer → Add Server</strong>.</li>
+                      <li>
+                        Enter <strong className="text-[#f3f4f6]">{server.name}</strong> as the name and{' '}
+                        <strong className="text-[#f3f4f6] break-all">{address}</strong> as the server address.
+                      </li>
+                      <li>Save the server, then select it and click <strong className="text-[#f3f4f6]">Join Server</strong>.</li>
+                    </ol>
+                  </>
+                )}
+              </div>
+
+              <div className="bg-[#1b1c20] border border-[#2d3038] rounded p-5 md:p-6 shadow-[0_4px_0_0_#0c0d0e]">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4 flex items-center gap-2">
                   <span className="w-2 h-6 bg-[#00d2d3] inline-block rounded-sm"></span>
                   About Server
                 </h2>
@@ -143,13 +335,13 @@ export default async function ServerDetailPage({ params }) {
                 </p>
               </div>
               
-              {server.gamemodes && server.gamemodes.length > 0 && (
+              {gamemodes.length > 0 && (
                 <div className="bg-[#1b1c20] border border-[#2d3038] rounded p-5 md:p-6 shadow-[0_4px_0_0_#0c0d0e]">
                   <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono border-b border-[#2d3038] pb-3 mb-4 flex items-center gap-2">
                     <Gamepad2 size={18} className="text-[#f59e0b]" /> Active Gamemodes
                   </h2>
                   <div className="flex flex-wrap gap-2 md:gap-2.5">
-                    {server.gamemodes.map((mode, index) => (
+                    {gamemodes.map((mode, index) => (
                       <span key={index} className="bg-[#22242a] border border-[#2d3038] text-[#e3e2e7] font-mono text-[11px] md:text-xs px-3 py-1.5 rounded capitalize shadow-[0_2px_0_0_#0c0d0e]">
                         {mode}
                       </span>

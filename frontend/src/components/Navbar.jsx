@@ -17,8 +17,8 @@ export default function Navbar() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#9ca3af]">
-            <Link href="/" className="text-[#f3f4f6] hover:text-[#47c458] transition-colors">
-              Servers
+            <Link href="/servers" className="hover:text-[#47c458] transition-colors">
+              All Servers
             </Link>
             <Link href="/add" className="hover:text-[#47c458] transition-colors">
               Add Server

@@ -3,17 +3,16 @@
 import { useState } from 'react';
 import { Copy, Check, ThumbsUp, Activity, Lock } from 'lucide-react';
 import { serverAPI } from '@/services/apiService';
+import { getServerAddress } from '@/lib/minecraft';
 import { useToast } from '@/context/ToastContext';
 
 export function ServerDetailCopyIp({ server }) {
   const [copied, setCopied] = useState(false);
+  const address = getServerAddress(server);
 
   const handleCopyIp = () => {
     if (server.hide_ip) return;
-    const fullAddress = server.ip_address.includes(':') 
-      ? server.ip_address 
-      : (server.port && server.port !== 25565 ? `${server.ip_address}:${server.port}` : server.ip_address);
-    navigator.clipboard.writeText(fullAddress);
+    navigator.clipboard.writeText(address);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -23,7 +22,7 @@ export function ServerDetailCopyIp({ server }) {
       <div className="space-y-1 w-full md:w-auto text-center md:text-left min-w-0">
         <p className="text-[10px] font-mono font-bold text-[#9ca3af] uppercase tracking-widest">Server IP & Port</p>
         <div className="mc-verbatim text-lg sm:text-xl md:text-2xl font-bold text-[#3ca44a] tracking-tight break-all">
-          {server.hide_ip ? 'HIDDEN IP ADDRESS' : server.ip_address}
+          {server.hide_ip ? 'HIDDEN IP ADDRESS' : address}
         </div>
       </div>
       
