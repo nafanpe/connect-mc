@@ -3,7 +3,7 @@ import { PlusSquare, History } from 'lucide-react';
 
 export default function Sidebar() {
   return (
-    <aside className="lg:col-span-4 space-y-6">
+    <aside className="lg:col-span-4 space-y-6 font-original">
       {/* Tier 1 Card Container */}
       <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-5">
         <h3 className="font-mono font-bold uppercase text-sm tracking-wider text-[#f3f4f6] flex items-center gap-2">

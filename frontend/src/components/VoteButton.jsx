@@ -36,7 +36,7 @@ export default function VoteButton({ serverId, initialVotes }) {
     <button
       onClick={handleVote}
       disabled={voting}
-      className="relative z-10 w-full sm:w-auto cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
+      className="relative z-10 w-full sm:w-auto cursor-pointer bg-[#3ca44a] hover:bg-[#47c458] border border-[#47c458] text-[#00320b] font-black text-xs px-5 py-3 rounded flex items-center justify-center gap-2 uppercase tracking-wider font-mono font-minecraft shadow-[0_4px_0_0_#1e5c2b] active:shadow-[0_0_0_0_transparent] active:translate-y-[4px] transition-all disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap"
     >
       {voting ? (
         <Activity size={16} className="animate-spin shrink-0" />

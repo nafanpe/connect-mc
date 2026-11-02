@@ -23,6 +23,27 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-minecraft), Arial, Helvetica, sans-serif;
+  letter-spacing: 0.025em;
+}
+
+/* Keep the original Geist fonts in the server list and sidebar. */
+.font-original {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  letter-spacing: normal;
+}
+
+.font-original .font-sans {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.font-original .font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* The vote button inside server cards still uses Minecraft Ten. */
+.font-original .font-minecraft {
+  font-family: var(--font-minecraft), Arial, Helvetica, sans-serif;
+  letter-spacing: 0.025em;
 }
 
 @keyframes toast-enter {

@@ -40,7 +40,7 @@ export default function ServerList({ initialServers, initialTotal, initialTotalP
   const rankOffset = (page - 1) * PAGE_SIZE;
 
   return (
-    <div>
+    <div className="font-original">
       {/* Server count badge */}
       <div className="flex justify-between items-center mb-6 pb-3 border-b border-[#2d3038]">
         <h2 className="text-sm font-black uppercase tracking-wider text-[#f3f4f6] font-mono flex items-center gap-2">
