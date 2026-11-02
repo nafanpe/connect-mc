@@ -70,12 +70,12 @@ export default function ServerList({ initialServers, initialTotal, initialTotalP
 
           {/* Pagination controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-8 pt-4 border-t border-[#2d3038]">
-              <span className="text-xs text-[#9ca3af] font-mono">
+            <div className="flex flex-col items-center gap-3 mt-8 pt-4 border-t border-[#2d3038] sm:flex-row sm:justify-between">
+              <span className="text-xs text-[#9ca3af] font-mono whitespace-nowrap">
                 Page {page} of {totalPages} &nbsp;·&nbsp; {total} servers
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   onClick={() => fetchPage(page - 1)}
                   disabled={page === 1 || loading}
