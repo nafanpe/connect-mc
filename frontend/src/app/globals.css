@@ -48,11 +48,11 @@ body {
 
 /* Minecraft-style action buttons */
 .mc-btn {
-  --mc-btn-bg: #2f9e43;
-  --mc-btn-bg-hover: #38ad4f;
-  --mc-btn-edge: #0b3d18;
-  --mc-btn-highlight: #5cc96a;
-  --mc-btn-shadow: #08250e;
+  --mc-btn-bg: #237f36;
+  --mc-btn-bg-hover: #2b9441;
+  --mc-btn-edge: #083314;
+  --mc-btn-highlight: #4fbd63;
+  --mc-btn-shadow: #041b0a;
   position: relative;
   border: 2px solid var(--mc-btn-edge);
   border-radius: 0;
@@ -61,7 +61,12 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  text-shadow:
+    -1px 0 0 var(--mc-btn-edge),
+    1px 0 0 var(--mc-btn-edge),
+    0 -1px 0 var(--mc-btn-edge),
+    0 1px 0 var(--mc-btn-edge),
+    1px 1px 0 rgba(0, 0, 0, 0.45);
   box-shadow:
     inset 0 3px 0 0 var(--mc-btn-highlight),
     inset 0 -4px 0 0 var(--mc-btn-edge),
