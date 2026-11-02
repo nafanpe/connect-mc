@@ -2,6 +2,8 @@ import express from 'express'
 import pool from '../db.js'
 import authenticate from '../middleware/auth.js'
 import rateLimit from 'express-rate-limit'
+import { parseGamemodes } from '../lib/serverFields.js'
+import { requireAdmin, requireAdminSession } from '../middleware/admin.js'
 
 const router = express.Router()
 
@@ -16,21 +18,6 @@ const voteLimiter = rateLimit({
     message: { error: "Too many votes in a short time. Please try again in an hour." }
 })
 
-const VALID_GAMEMODES = [
-    "survival", "creative", "anarchy", "lifesteal", "bedwars", 
-    "parkour", "economy", "hardcore", "adventure", "vanilla", 
-    "skyblock", "hunger games", "survival games", "mini games", 
-    "prison", "pixelmon", "cobblemon", "pvp", "skywars", 
-    "oneblock", "modded survival"
-];
-
-const parseGamemodes = (inputArray) => {
-    if (!Array.isArray(inputArray)) return [];
-    return inputArray
-        .map(g => g.toLowerCase().trim())
-        .filter(g => VALID_GAMEMODES.includes(g));
-};
-
 // get all servers (paginated)
 router.get('/', async (req, res) => {
     try {
@@ -41,6 +28,7 @@ router.get('/', async (req, res) => {
         const [serversResult, countResult] = await Promise.all([
             pool.query(`
                 SELECT * FROM servers
+                WHERE deleted_at IS NULL
                 ORDER BY
                     CASE WHEN status = 'offline' AND offline_since < NOW() - INTERVAL '24 hours' THEN 1 ELSE 0 END ASC,
                     votes DESC,
@@ -48,7 +36,7 @@ router.get('/', async (req, res) => {
                     id ASC
                 LIMIT $1 OFFSET $2
             `, [limit, offset]),
-            pool.query(`SELECT COUNT(*) FROM servers`)
+            pool.query(`SELECT COUNT(*) FROM servers WHERE deleted_at IS NULL`)
         ])
 
         res.status(200).json({
@@ -134,7 +122,10 @@ router.post('/', authenticate, async (req, res) => {
 router.get('/me', authenticate, async (req, res) => {
     const userId = req.user.id
     try {
-        const result = await pool.query(`select * from servers where user_id = $1`, [userId])
+        const result = await pool.query(
+            `select * from servers where user_id = $1 and deleted_at is null`,
+            [userId]
+        )
         res.json({server: result.rows})
     } catch (error) {
         res.status(500).json({ error: "Failed to get server details." })
@@ -183,6 +174,7 @@ router.get('/me/stats', authenticate, async (req, res) => {
                     on e.server_id = s.id
                    and ($2::timestamptz is null or e.created_at >= $2)
                 where s.user_id = $1
+                  and s.deleted_at is null
                 group by s.id
             `, [userId, since]),
             pool.query(`
@@ -190,6 +182,7 @@ router.get('/me/stats', authenticate, async (req, res) => {
                 from server_votes v
                 join servers s on s.id = v.server_id
                 where s.user_id = $1
+                  and s.deleted_at is null
                   and ($2::timestamptz is null or v.created_at >= $2)
                 group by v.server_id
             `, [userId, since]),
@@ -204,6 +197,7 @@ router.get('/me/stats', authenticate, async (req, res) => {
                       and e.created_at >= (d.day at time zone 'UTC')
                       and e.created_at < ((d.day + interval '1 day') at time zone 'UTC')
                 where s.user_id = $3
+                  and s.deleted_at is null
                 group by s.id, d.day
                 order by s.id, d.day
             `, [sparkStartDate, sparkEndDate, userId]),
@@ -212,6 +206,7 @@ router.get('/me/stats', authenticate, async (req, res) => {
                 from server_events e
                 join servers s on s.id = e.server_id
                 where s.user_id = $1
+                  and s.deleted_at is null
                   and e.event_type = 'view'
                   and ($2::timestamptz is null or e.created_at >= $2)
             `, [userId, since]),
@@ -268,10 +263,11 @@ router.get('/me/stats', authenticate, async (req, res) => {
     }
 })
 
-// Admin/Cron Route: Smart Sync for statuses, player counts, and MOTDs
-router.get('/sync', async (req, res) => {
+// Admin/Cron Route: Smart Sync for statuses, player counts, and MOTDs.
+// This makes external network calls, so it must not be publicly triggerable.
+router.get('/sync', requireAdmin, requireAdminSession, async (req, res) => {
     try {
-        const result = await pool.query('SELECT id, ip_address, port, edition FROM servers');
+        const result = await pool.query('SELECT id, ip_address, port, edition FROM servers WHERE deleted_at IS NULL');
         const servers = result.rows;
         let updatedCount = 0;
 
@@ -309,13 +305,15 @@ router.get('/sync', async (req, res) => {
 
             if (status.online) {
                 await pool.query(
-                    `UPDATE servers SET motd = COALESCE($1, motd), status = 'online', players_online = $2 WHERE id = $3`,
+                    `UPDATE servers SET motd = COALESCE($1, motd), status = 'online',
+                     players_online = $2, offline_since = NULL, last_synced_at = now() WHERE id = $3`,
                     [status.motd, status.players, server.id]
                 );
                 updatedCount++;
             } else {
                 await pool.query(
-                    `UPDATE servers SET status = 'offline', players_online = 0 WHERE id = $1`,
+                    `UPDATE servers SET status = 'offline', players_online = 0,
+                     offline_since = COALESCE(offline_since, now()), last_synced_at = now() WHERE id = $1`,
                     [server.id]
                 );
             }
@@ -331,7 +329,10 @@ router.get('/sync', async (req, res) => {
 router.get('/:id', async (req, res) => {
     try {
         const serverId = req.params.id;
-        const server = await pool.query('SELECT * FROM servers WHERE id = $1', [serverId]);
+        const server = await pool.query(
+            'SELECT * FROM servers WHERE id = $1 AND deleted_at IS NULL',
+            [serverId]
+        );
         
         if (server.rows.length === 0) {
             return res.status(404).json({ error: "Server not found." });
@@ -400,7 +401,7 @@ router.put('/:id', authenticate, async (req, res) => {
                 whitelist = $11,
                 hide_ip = $12,
                 gamemodes = $13
-            WHERE id = $14 AND user_id = $15`,
+            WHERE id = $14 AND user_id = $15 AND deleted_at IS NULL`,
             [
                 name, cleanIp, finalPort, description, discord_link, edition, 
                 website_link || null, youtube_link || null, fetchedMotd, 
@@ -425,9 +426,15 @@ router.delete('/:id', authenticate, async (req, res) => {
     const serverId = req.params.id
 
     try {
-        const response = await pool.query(`delete from servers where id = $1 and user_id = $2`, [serverId, userId])
+        // Owners soft-delete too: votes and analytics survive, and an admin can
+        // restore the listing if the deletion was accidental.
+        const response = await pool.query(`
+            UPDATE servers
+            SET deleted_at = now(), deleted_by = $2
+            WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
+        `, [serverId, userId])
         if (response.rowCount === 0) return res.status(403).json({ error: "Unauthorized or server not found." })
-        res.json({ message: "Successfully deleted the server." })
+        res.json({ message: "Server removed from the public directory." })
     } catch (error) {
         res.status(500).json({ error: "Failed to delete the server." })
     }
@@ -459,15 +466,18 @@ router.post('/:id/vote', authenticate, voteLimiter, async (req, res) => {
             return res.status(429).json({error: "You can vote once in 24 hours."})
         }
 
-        // Check that the server exists
-        const serverCheck = await client.query('SELECT id FROM servers WHERE id = $1', [serverId]);
+        // Check that the server exists and is still public
+        const serverCheck = await client.query(
+            'SELECT id FROM servers WHERE id = $1 AND deleted_at IS NULL',
+            [serverId]
+        );
         if (serverCheck.rows.length === 0) {
             await client.query('ROLLBACK');
             return res.status(404).json({ error: "Server not found." });
         }
 
         await client.query(`insert into server_votes (server_id, user_id, voter_ip) values ($1, $2, $3)`, [serverId, userId, voterIp])
-        await client.query(`update servers set votes = votes + 1 where id = $1`, [serverId])
+        await client.query(`update servers set votes = votes + 1 where id = $1 and deleted_at is null`, [serverId])
         
         await client.query('COMMIT');
         res.status(200).json({ message: "Vote cast successfully!" })

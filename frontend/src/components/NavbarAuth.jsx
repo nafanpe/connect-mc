@@ -7,6 +7,7 @@ import { User } from 'lucide-react';
 
 export default function NavbarAuth() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [userName, setUserName] = useState('');
   const [isClient, setIsClient] = useState(false);
 
@@ -18,6 +19,10 @@ export default function NavbarAuth() {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         setUserName(payload.name || payload.email?.split('@')[0] || 'Player');
+        setIsAdmin(
+          payload.role === 'admin' &&
+          (payload.provider === 'google' || payload.provider === 'discord')
+        );
       } catch (e) {
         setUserName('Player');
       }
@@ -51,8 +56,14 @@ export default function NavbarAuth() {
         <div className="flex flex-col">
           <span className="font-bold text-[#f3f4f6] max-w-[120px] truncate">{userName}</span>
           <span className="text-[10px] text-[#9ca3af] font-mono">
-            <Link href="/dashboard" className="text-[#3ca44a] hover:text-[#47c458] transition-colors">Dashboard</Link> 
-            <span className="text-[#2d3038] mx-1">/</span> 
+            <Link href="/dashboard" className="text-[#3ca44a] hover:text-[#47c458] transition-colors">Dashboard</Link>
+            {isAdmin && (
+              <>
+                <span className="text-[#2d3038] mx-1">/</span>
+                <Link href="/admin" className="text-[#f59e0b] hover:text-[#fbbf24] transition-colors">Admin</Link>
+              </>
+            )}
+            <span className="text-[#2d3038] mx-1">/</span>
             <button onClick={handleLogout} className="hover:text-[#e53935] transition-colors uppercase">Logout</button>
           </span>
         </div>

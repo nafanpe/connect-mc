@@ -193,11 +193,28 @@ router.post('/login', loginLimiter, async (req, res) => {
             return res.status(400).json({ error: "All fields are required." })
         }
 
-        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email])
+        const result = await pool.query('SELECT * FROM users WHERE lower(email) = lower($1)', [email])
         if (result.rows.length === 0) {
             return res.status(401).json({ error: "Invalid email or password" })
         }
         const user = result.rows[0]
+
+        // Admin accounts are OAuth-only. Even a correct password must not
+        // produce an admin-capable token.
+        if (user.role === 'admin') {
+            return res.status(403).json({
+                error: "Admin accounts must sign in with Google or Discord.",
+                code: "admin_oauth_only",
+            })
+        }
+
+        if (user.suspended_at) {
+            return res.status(403).json({
+                error: "This account is suspended.",
+                code: "account_suspended",
+                reason: user.suspended_reason || null,
+            })
+        }
 
         // Block login if no password (Google/Discord OAuth user)
         if (!user.password_hash) {
@@ -209,8 +226,17 @@ router.post('/login', loginLimiter, async (req, res) => {
             return res.status(401).json({ error: "Invalid email or password" })
         }
 
+        await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id])
+
         const token = jwt.sign(
-            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
+            {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                email_verified: user.email_verified,
+                role: user.role,
+                provider: 'password',
+            },
             process.env.JWT_SECRET,
             { expiresIn: '7d' }
         )
@@ -298,18 +324,31 @@ router.get('/google/callback', async (req, res) => {
             ON CONFLICT (email) DO UPDATE
               SET google_id = EXCLUDED.google_id,
                   email_verified = true
-            RETURNING id, name, email, email_verified
+            RETURNING id, name, email, email_verified, role, suspended_at, suspended_reason
         `, [googleUser.name, googleUser.email, googleUser.id])
 
         const user = upsertResult.rows[0]
 
+        if (user.suspended_at) {
+            return res.redirect(`${FRONTEND_URL}/login?error=account_suspended`)
+        }
+
+        await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id])
+
         const jwtToken = jwt.sign(
-            { id: user.id, name: user.name, email: user.email, email_verified: true },
+            {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                email_verified: true,
+                role: user.role,
+                provider: 'google',
+            },
             process.env.JWT_SECRET,
             { expiresIn: '7d' }
         )
 
-        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}`)
+        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}&provider=google`)
 
     } catch (error) {
         console.error("Google OAuth error:", error)
@@ -406,7 +445,7 @@ router.get('/discord/callback', async (req, res) => {
                 UPDATE users
                 SET email_verified = COALESCE(email_verified, false) OR $1
                 WHERE discord_id = $2
-                RETURNING id, name, email, email_verified
+                RETURNING id, name, email, email_verified, role, suspended_at, suspended_reason
             `, [isVerified, discordUser.id])
             user = updated.rows[0]
         } else {
@@ -417,13 +456,26 @@ router.get('/discord/callback', async (req, res) => {
                 ON CONFLICT (email) DO UPDATE
                   SET discord_id = EXCLUDED.discord_id,
                       email_verified = users.email_verified OR EXCLUDED.email_verified
-                RETURNING id, name, email, email_verified
+                RETURNING id, name, email, email_verified, role, suspended_at, suspended_reason
             `, [displayName, email, discordUser.id, isVerified])
             user = upsertResult.rows[0]
         }
 
+        if (user.suspended_at) {
+            return res.redirect(`${FRONTEND_URL}/login?error=account_suspended`)
+        }
+
+        await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id])
+
         const jwtToken = jwt.sign(
-            { id: user.id, name: user.name, email: user.email, email_verified: user.email_verified },
+            {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                email_verified: user.email_verified,
+                role: user.role,
+                provider: 'discord',
+            },
             process.env.JWT_SECRET,
             { expiresIn: '7d' }
         )

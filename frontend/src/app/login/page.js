@@ -75,6 +75,10 @@ function AuthGatewayInner() {
       showToast('Your Discord account has no verified email. Verify it on Discord and try again.', 'error');
     } else if (error === 'discord_unverified') {
       showToast('Your Discord email is not verified. Verify it on Discord and try again.', 'error');
+    } else if (error === 'account_suspended') {
+      showToast('This account is suspended. Contact the site owner.', 'error');
+    } else if (error === 'admin_oauth_only') {
+      showToast('Admin accounts must sign in with Google or Discord.', 'error');
     }
   }, [searchParams]);
 

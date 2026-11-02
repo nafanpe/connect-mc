@@ -14,7 +14,9 @@ async function safeFetchJson(url) {
 
 cron.schedule('*/3 * * * *', async () => {
     try {
-        const servers = await pool.query("select id, ip_address, port, edition from servers")
+        const servers = await pool.query(
+            "select id, ip_address, port, edition from servers where deleted_at is null"
+        )
     
         for (let server of servers.rows){
             try {
@@ -47,14 +49,16 @@ cron.schedule('*/3 * * * *', async () => {
                 if (isOnline === 'online') {
                     // Back online — clear offline_since
                     await pool.query(
-                        `UPDATE servers SET players_online = $1, status = $2, offline_since = NULL WHERE id = $3`,
+                        `UPDATE servers SET players_online = $1, status = $2,
+                         offline_since = NULL, last_synced_at = NOW() WHERE id = $3`,
                         [playersOnline, isOnline, server.id]
                     )
                 } else {
                     // Gone offline — set offline_since only if not already set
                     await pool.query(
                         `UPDATE servers SET players_online = 0, status = 'offline',
-                         offline_since = COALESCE(offline_since, NOW()) WHERE id = $1`,
+                         offline_since = COALESCE(offline_since, NOW()),
+                         last_synced_at = NOW() WHERE id = $1`,
                         [server.id]
                     )
                 }
@@ -62,7 +66,8 @@ cron.schedule('*/3 * * * *', async () => {
                 console.error(`ERROR for ${server.ip_address}: failed to fetch mcstatus or update player-count: `, error.message)
                 await pool.query(
                     `UPDATE servers SET status = 'offline', players_online = 0,
-                     offline_since = COALESCE(offline_since, NOW()) WHERE id = $1`,
+                     offline_since = COALESCE(offline_since, NOW()),
+                     last_synced_at = NOW() WHERE id = $1`,
                     [server.id]
                 )
             }

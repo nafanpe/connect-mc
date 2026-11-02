@@ -28,16 +28,20 @@ app.use(cors({
         'https://www.connectmc.in',
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Admin-Token'],
     credentials: true
 }))
 app.use(express.json())
 // Tracking fires on every card click / view / copy, so mount it before the
 // global API limiter and give it its own, more generous bucket.
 app.use('/api/track', trackRoute)
+// Admin endpoints use their own bucket and their own two-step auth. Mounting
+// before the public limiter keeps dashboard navigation from consuming the
+// 100-request public allowance.
+app.use('/api/admin', adminRoute)
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/servers', serversRoute)
-app.use('/api/admin', adminRoute)
 
 // test route
 app.get('/api/health', async (req, res) => {
