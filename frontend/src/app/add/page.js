@@ -14,6 +14,7 @@ import { serverAPI } from '@/services/apiService';
 import { useToast } from '@/context/ToastContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import ImageUploadField from '@/components/ImageUploadField';
 
 const GAMEMODES = [
   "Survival", "Creative", "Anarchy", "Lifesteal", "Bedwars", 
@@ -45,7 +46,11 @@ function ServerForm() {
     cracked: false,
     whitelist: false,
     hide_ip: false,
-    gamemodes: []
+    gamemodes: [],
+    logo_url: '',
+    logo_public_id: '',
+    banner_url: '',
+    banner_public_id: ''
   });
 
   useEffect(() => {
@@ -77,7 +82,11 @@ function ServerForm() {
           cracked: serverToEdit.cracked || false,
           whitelist: serverToEdit.whitelist || false,
           hide_ip: serverToEdit.hide_ip || false,
-          gamemodes: serverToEdit.gamemodes || []
+          gamemodes: serverToEdit.gamemodes || [],
+          logo_url: serverToEdit.logo_url || '',
+          logo_public_id: serverToEdit.logo_public_id || '',
+          banner_url: serverToEdit.banner_url || '',
+          banner_public_id: serverToEdit.banner_public_id || ''
         });
         
         const edition = (serverToEdit.edition || 'java').toLowerCase();
@@ -111,6 +120,14 @@ function ServerForm() {
         return { ...prev, gamemodes: [...prev.gamemodes, mode] };
       }
     });
+  };
+
+  const handleAssetChange = (field) => (asset) => {
+    setFormData(prev => ({
+      ...prev,
+      [`${field}_url`]: asset?.url || '',
+      [`${field}_public_id`]: asset?.publicId || '',
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -474,6 +491,35 @@ function ServerForm() {
             </div>
             <div className="flex justify-end items-center text-[10px] font-mono text-[#2d3038]">
               <span>{formData.description.length} / 400 chars</span>
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-4 border-t border-[#2d3038]">
+            <div>
+              <label className="text-[10px] font-black text-[#9ca3af] uppercase tracking-wider font-mono">
+                Server Branding <span className="text-[#6b7280] normal-case tracking-normal font-normal">(optional)</span>
+              </label>
+              <p className="text-[11px] text-[#6b7280] mt-1">
+                Upload a logo and a wide banner. The banner replaces the description on listing cards.
+                Images are stored on Cloudinary, not in our database.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-5">
+              <ImageUploadField
+                kind="logo"
+                label="Server Logo"
+                value={formData.logo_public_id ? { url: formData.logo_url, publicId: formData.logo_public_id } : null}
+                onChange={handleAssetChange('logo')}
+                hint="Shown at 48×48 on cards."
+              />
+              <ImageUploadField
+                kind="banner"
+                label="Listing Banner"
+                value={formData.banner_public_id ? { url: formData.banner_url, publicId: formData.banner_public_id } : null}
+                onChange={handleAssetChange('banner')}
+                hint="Replaces the description on listing cards."
+              />
             </div>
           </div>
 

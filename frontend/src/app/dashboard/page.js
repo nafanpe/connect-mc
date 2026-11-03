@@ -10,6 +10,7 @@ import {
   Eye, Users, MousePointerClick, ExternalLink, ThumbsUp, BarChart3
 } from 'lucide-react';
 import { serverAPI } from '@/services/apiService';
+import { cloudinaryImage, LOGO_TRANSFORM } from '@/lib/cloudinary';
 import { useToast } from '@/context/ToastContext';
 
 const RANGES = [
@@ -341,8 +342,20 @@ export default function Dashboard() {
                     
                     {/* Left: Info [source: 20] */}
                     <div className="flex items-start gap-4 min-w-0">
-                      <div className="w-14 h-14 shrink-0 rounded bg-[#16171b] border border-[#2d3038] flex items-center justify-center text-[#3ca44a] font-black text-2xl uppercase shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)]">
-                        {server.name.charAt(0)}
+                      <div className="w-14 h-14 shrink-0 rounded bg-[#16171b] border border-[#2d3038] flex items-center justify-center text-[#3ca44a] font-black text-2xl uppercase shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] overflow-hidden">
+                        {server.logo_url ? (
+                          <img
+                            src={cloudinaryImage(server.logo_url, LOGO_TRANSFORM)}
+                            alt={`${server.name} logo`}
+                            width={56}
+                            height={56}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          server.name.charAt(0)
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-3 mb-2 flex-wrap">
