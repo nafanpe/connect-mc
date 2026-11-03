@@ -264,6 +264,40 @@ function getFrontendUrl() {
     return (process.env.FRONTEND_URL || 'https://www.connectmc.in').replace(/\/+$/, '')
 }
 
+/**
+ * Discord's mobile app runs OAuth in an embedded browser and treats a 3xx
+ * response from the callback as a closed window ("authorization cancelled").
+ * Returning a 200 page that navigates itself keeps the flow alive there,
+ * while regular browsers still land on the same page instantly.
+ */
+function completeOAuth(res, url) {
+    const escaped = url
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+
+    // The URL carries the session token, so it must never be cached or leaked
+    // through a Referer header.
+    res.set('Cache-Control', 'no-store')
+    res.status(200).type('html').send(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="refresh" content="0;url=${escaped}">
+<title>Signing you in...</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#121316;color:#e3e2e7;font-family:system-ui,sans-serif}
+a{color:#3ca44a}
+</style>
+</head>
+<body>
+<p>Signing you in... <a href="${escaped}">Continue</a></p>
+<script>window.location.replace(${JSON.stringify(url)})</script>
+</body>
+</html>`)
+}
+
 router.get('/google', (req, res) => {
     if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
         return res.status(500).json({
@@ -382,10 +416,10 @@ router.get('/discord/callback', async (req, res) => {
     const { code, error: oauthError } = req.query
 
     if (oauthError) {
-        return res.redirect(`${FRONTEND_URL}/login?error=discord_cancelled`)
+        return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_cancelled`)
     }
     if (!code) {
-        return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+        return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_failed`)
     }
 
     try {
@@ -405,7 +439,7 @@ router.get('/discord/callback', async (req, res) => {
 
         if (!tokenData.access_token) {
             console.error('Discord token exchange failed:', tokenData)
-            return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+            return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_failed`)
         }
 
         // Fetch the Discord profile
@@ -416,12 +450,12 @@ router.get('/discord/callback', async (req, res) => {
 
         if (!discordUser.id) {
             console.error('Discord user lookup failed:', discordUser)
-            return res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+            return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_failed`)
         }
 
         // Discord returns email only when it is present and the email scope was approved.
         if (!discordUser.email) {
-            return res.redirect(`${FRONTEND_URL}/login?error=discord_no_email`)
+            return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_no_email`)
         }
 
         const email = discordUser.email.trim().toLowerCase()
@@ -436,7 +470,7 @@ router.get('/discord/callback', async (req, res) => {
 
         // Never auto-link an unverified Discord email to an existing Connect MC account.
         if (existing.rows.length === 0 && !isVerified) {
-            return res.redirect(`${FRONTEND_URL}/login?error=discord_unverified`)
+            return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_unverified`)
         }
 
         let user
@@ -462,7 +496,7 @@ router.get('/discord/callback', async (req, res) => {
         }
 
         if (user.suspended_at) {
-            return res.redirect(`${FRONTEND_URL}/login?error=account_suspended`)
+            return completeOAuth(res, `${FRONTEND_URL}/login?error=account_suspended`)
         }
 
         await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id])
@@ -480,11 +514,11 @@ router.get('/discord/callback', async (req, res) => {
             { expiresIn: '7d' }
         )
 
-        res.redirect(`${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}&provider=discord`)
+        completeOAuth(res, `${FRONTEND_URL}/login?token=${jwtToken}&name=${encodeURIComponent(user.name)}&provider=discord`)
 
     } catch (err) {
         console.error("Discord OAuth error:", err)
-        res.redirect(`${FRONTEND_URL}/login?error=discord_failed`)
+        completeOAuth(res, `${FRONTEND_URL}/login?error=discord_failed`)
     }
 })
 

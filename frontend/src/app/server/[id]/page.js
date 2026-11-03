@@ -275,7 +275,7 @@ export default async function ServerDetailPage({ params }) {
                     alt={`${server.name} banner`}
                     width={468}
                     height={60}
-                    className="w-full max-w-[468px] h-[60px] object-cover rounded border border-[#2d3038]"
+                    className="w-full max-w-[468px] aspect-[468/60] h-auto object-cover rounded border border-[#2d3038]"
                     loading="lazy"
                     decoding="async"
                   />
