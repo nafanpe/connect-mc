@@ -6,7 +6,8 @@ import { Image as ImageIcon, RefreshCw, Upload, X } from 'lucide-react';
 import { uploadAPI } from '@/services/apiService';
 import { cloudinaryImage, BANNER_TRANSFORM } from '@/lib/cloudinary';
 
-const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+// GIF is intentionally excluded for now. It is planned as a premium feature.
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 2 * 1024 * 1024;
 
 export default function ImageUploadField({
@@ -42,7 +43,7 @@ export default function ImageUploadField({
     setError('');
 
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      setError('Use a JPG, PNG, WebP, or GIF image.');
+      setError('Use a JPG, PNG, or WebP image.');
       return;
     }
     if (file.size > MAX_BYTES) {
@@ -146,7 +147,7 @@ export default function ImageUploadField({
         </button>
         <span className="text-[10px] text-[#6b7280] font-mono">
           {recommended || (isBanner ? '468×60 displayed · 936×120 recommended' : '256×256 recommended')}
-          {' · '}JPG/PNG/WebP/GIF · max 2MB
+          {' · '}JPG/PNG/WebP · max 2MB
         </span>
       </div>
 
@@ -156,7 +157,7 @@ export default function ImageUploadField({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp"
         onChange={handleFile}
         className="hidden"
         aria-label={label}

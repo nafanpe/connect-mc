@@ -40,7 +40,7 @@ function sendBrandingError(res, error) {
         return res.status(400).json({ error: 'Images must be 2MB or smaller.' })
     }
     if (error.message === 'invalid_format') {
-        return res.status(400).json({ error: 'Images must be JPG, PNG, WebP, or GIF.' })
+        return res.status(400).json({ error: 'Images must be JPG, PNG, or WebP.' })
     }
     return res.status(400).json({ error: 'Invalid image upload. Please try again.' })
 }

@@ -19,7 +19,8 @@ if (configured) {
 }
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-export const ALLOWED_IMAGE_FORMATS = ['jpg', 'png', 'webp', 'gif']
+// GIF is intentionally excluded for now. It is planned as a premium feature.
+export const ALLOWED_IMAGE_FORMATS = ['jpg', 'png', 'webp']
 export const UPLOAD_FOLDER_ROOT = 'connectmc/servers'
 
 export function isCloudinaryConfigured() {
