@@ -55,6 +55,15 @@ export function buildUploadSignature(userId) {
 }
 
 /**
+ * Cloudinary answers 420 when the Admin API hourly allowance is exhausted.
+ * That is temporary, so it must not be reported as a bad upload.
+ */
+function isRateLimited(error) {
+    const code = Number(error?.http_code ?? error?.error?.http_code ?? error?.statusCode)
+    return code === 420 || code === 429
+}
+
+/**
  * Never trust the URL or metadata the browser reports. The Admin API tells us
  * the real size, format and canonical URL of the asset before it is attached
  * to a listing.
@@ -72,7 +81,10 @@ export async function verifyUploadedAsset(publicId, userId) {
     let asset
     try {
         asset = await cloudinary.api.resource(publicId, { resource_type: 'image' })
-    } catch {
+    } catch (error) {
+        if (isRateLimited(error)) {
+            throw new Error('uploads_busy')
+        }
         throw new Error('invalid_asset')
     }
 

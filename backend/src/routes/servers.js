@@ -42,6 +42,12 @@ function sendBrandingError(res, error) {
     if (error.message === 'invalid_format') {
         return res.status(400).json({ error: 'Images must be JPG, PNG, or WebP.' })
     }
+    if (error.message === 'uploads_busy') {
+        return res.status(503).json({
+            error: 'Image verification is busy right now. Please try again in a minute.',
+            code: 'uploads_busy',
+        })
+    }
     return res.status(400).json({ error: 'Invalid image upload. Please try again.' })
 }
 
