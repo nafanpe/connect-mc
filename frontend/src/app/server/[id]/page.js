@@ -243,32 +243,30 @@ export default async function ServerDetailPage({ params }) {
                   <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-[#f3f4f6] font-sans break-words">
                     {server.name}
                   </h1>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className={`flex items-center gap-1.5 bg-[#16171b] border border-[#2d3038] px-3 py-1 rounded-full shadow-[inset_0_2px_0_0_rgba(0,0,0,0.4)]`}>
-                      <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-[#3ca44a] shadow-[0_0_8px_#3ca44a] animate-pulse' : 'bg-[#e53935]'}`}></span>
-                      <span className="text-xs font-mono font-bold text-[#f3f4f6]">
-                        {isOnline ? `${(server.players_online || 0).toLocaleString()} Online` : 'Offline'}
-                      </span>
-                    </div>
+                  <div className={`flex items-center gap-1.5 shrink-0 bg-[#16171b] border border-[#2d3038] px-3 py-1 rounded-full shadow-[inset_0_2px_0_0_rgba(0,0,0,0.4)]`}>
+                    <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-[#3ca44a] shadow-[0_0_8px_#3ca44a] animate-pulse' : 'bg-[#e53935]'}`}></span>
+                    <span className="text-xs font-mono font-bold text-[#f3f4f6]">
+                      {isOnline ? `${(server.players_online || 0).toLocaleString()} Online` : 'Offline'}
+                    </span>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap gap-2 items-center">
-                  {(edition === 'java' || edition === 'crossplay') && (
-                    <span className="bg-[#22242a] border border-[#2d3038] text-[#e53935] font-bold text-[10px] px-2 py-1 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
-                      Java Edition
-                    </span>
-                  )}
-                  {(edition === 'bedrock' || edition === 'crossplay') && (
-                    <span className="bg-[#22242a] border border-[#2d3038] text-[#00d2d3] font-bold text-[10px] px-2 py-1 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
-                      Bedrock Edition
-                    </span>
-                  )}
-                  {server.is_golden_partner && (
-                    <span className="bg-[#f59e0b]/10 border border-[#f59e0b]/50 text-[#f59e0b] font-black text-[10px] px-2 py-1 rounded tracking-widest uppercase font-mono shadow-[0_2px_0_0_#ca8100]">
-                      ★ Premium Partner
-                    </span>
-                  )}
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {(edition === 'java' || edition === 'crossplay') && (
+                      <span className="bg-[#22242a] border border-[#2d3038] text-[#e53935] font-bold text-[10px] px-2 py-1 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
+                        Java Edition
+                      </span>
+                    )}
+                    {(edition === 'bedrock' || edition === 'crossplay') && (
+                      <span className="bg-[#22242a] border border-[#2d3038] text-[#00d2d3] font-bold text-[10px] px-2 py-1 rounded uppercase font-mono shadow-[0_2px_0_0_#0c0d0e]">
+                        Bedrock Edition
+                      </span>
+                    )}
+                    {server.is_golden_partner && (
+                      <span className="bg-[#f59e0b]/10 border border-[#f59e0b]/50 text-[#f59e0b] font-black text-[10px] px-2 py-1 rounded tracking-widest uppercase font-mono shadow-[0_2px_0_0_#ca8100]">
+                        ★ Premium Partner
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {banner && (
