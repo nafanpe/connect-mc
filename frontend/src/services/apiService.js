@@ -16,3 +16,7 @@ export const serverAPI = {
     voteServer: (id) => axiosInstance.post(`/servers/${id}/vote`),
 }
 
+export const uploadAPI = {
+    sign: (kind) => axiosInstance.post('/uploads/sign', { kind }),
+}
+

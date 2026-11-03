@@ -4,8 +4,46 @@ import authenticate from '../middleware/auth.js'
 import rateLimit from 'express-rate-limit'
 import { parseGamemodes } from '../lib/serverFields.js'
 import { requireAdmin, requireAdminSession } from '../middleware/admin.js'
+import { verifyUploadedAsset, destroyAsset } from '../lib/cloudinary.js'
 
 const router = express.Router()
+
+/**
+ * Resolves the public ids sent by the browser into canonical Cloudinary
+ * assets. A missing id clears the image; a missing field leaves it alone
+ * (handled by the update route).
+ */
+async function resolveBranding(body, userId) {
+    const logoId = typeof body.logo_public_id === 'string' && body.logo_public_id.trim()
+        ? body.logo_public_id.trim()
+        : null
+    const bannerId = typeof body.banner_public_id === 'string' && body.banner_public_id.trim()
+        ? body.banner_public_id.trim()
+        : null
+
+    const [logo, banner] = await Promise.all([
+        logoId ? verifyUploadedAsset(logoId, userId) : Promise.resolve(null),
+        bannerId ? verifyUploadedAsset(bannerId, userId) : Promise.resolve(null),
+    ])
+
+    return { logo, banner }
+}
+
+function sendBrandingError(res, error) {
+    if (error.message === 'uploads_not_configured') {
+        return res.status(503).json({
+            error: 'Image uploads are not configured yet.',
+            code: 'uploads_not_configured',
+        })
+    }
+    if (error.message === 'too_large') {
+        return res.status(400).json({ error: 'Images must be 2MB or smaller.' })
+    }
+    if (error.message === 'invalid_format') {
+        return res.status(400).json({ error: 'Images must be JPG, PNG, WebP, or GIF.' })
+    }
+    return res.status(400).json({ error: 'Invalid image upload. Please try again.' })
+}
 
 // Rate limit specifically for voting. Runs after authentication, so only
 // logged-in users are affected and each account gets its own bucket.
@@ -97,17 +135,27 @@ router.post('/', authenticate, async (req, res) => {
         console.error("Initial ping failed, defaulting to offline.");
     }
 
+    let branding
+    try {
+        branding = await resolveBranding(req.body, userId)
+    } catch (error) {
+        return sendBrandingError(res, error)
+    }
+
     try {
         const newServer = await pool.query(
             `INSERT INTO servers (
                 user_id, name, ip_address, port, description, discord_link, edition, status, players_online,
-                website_link, youtube_link, motd, cracked, whitelist, hide_ip, gamemodes
+                website_link, youtube_link, motd, cracked, whitelist, hide_ip, gamemodes,
+                logo_url, logo_public_id, banner_url, banner_public_id
              )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
              RETURNING *`,
             [
                 userId, name, cleanIp, finalPort, description, discord_link, edition, initialStatus, initialPlayers,
-                website_link || null, youtube_link || null, fetchedMotd, isCracked, isWhitelist, finalHideIp, safeGamemodes
+                website_link || null, youtube_link || null, fetchedMotd, isCracked, isWhitelist, finalHideIp, safeGamemodes,
+                branding.logo?.url || null, branding.logo?.publicId || null,
+                branding.banner?.url || null, branding.banner?.publicId || null,
             ]
         );
 
@@ -372,6 +420,57 @@ router.put('/:id', authenticate, async (req, res) => {
         cleanIp = parts[0];
         finalPort = parseInt(parts[1], 10);
     }
+
+    let existing
+    try {
+        const existingResult = await pool.query(
+            `SELECT logo_url, logo_public_id, banner_url, banner_public_id
+             FROM servers
+             WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+            [serverId, userId]
+        )
+        if (existingResult.rowCount === 0) {
+            return res.status(403).json({ error: "Unauthorized or server not found." })
+        }
+        existing = existingResult.rows[0]
+    } catch (error) {
+        console.error("Error loading server for update:", error)
+        return res.status(500).json({ error: "Failed to update server details." })
+    }
+
+    // A missing field means "leave the current image alone"; an empty string
+    // means the owner explicitly removed it.
+    const logoProvided = Object.prototype.hasOwnProperty.call(req.body, 'logo_public_id')
+    const bannerProvided = Object.prototype.hasOwnProperty.call(req.body, 'banner_public_id')
+
+    let nextLogo = { url: existing.logo_url, publicId: existing.logo_public_id }
+    let nextBanner = { url: existing.banner_url, publicId: existing.banner_public_id }
+
+    try {
+        if (logoProvided) {
+            const logoId = typeof req.body.logo_public_id === 'string' ? req.body.logo_public_id.trim() : ''
+            if (!logoId) {
+                nextLogo = { url: null, publicId: null }
+            } else if (logoId === existing.logo_public_id) {
+                nextLogo = { url: existing.logo_url, publicId: existing.logo_public_id }
+            } else {
+                nextLogo = await verifyUploadedAsset(logoId, userId)
+            }
+        }
+
+        if (bannerProvided) {
+            const bannerId = typeof req.body.banner_public_id === 'string' ? req.body.banner_public_id.trim() : ''
+            if (!bannerId) {
+                nextBanner = { url: null, publicId: null }
+            } else if (bannerId === existing.banner_public_id) {
+                nextBanner = { url: existing.banner_url, publicId: existing.banner_public_id }
+            } else {
+                nextBanner = await verifyUploadedAsset(bannerId, userId)
+            }
+        }
+    } catch (error) {
+        return sendBrandingError(res, error)
+    }
     
     let fetchedMotd = null;
     const type = edition === "bedrock" ? "bedrock" : "java";
@@ -400,12 +499,19 @@ router.put('/:id', authenticate, async (req, res) => {
                 cracked = $10,
                 whitelist = $11,
                 hide_ip = $12,
-                gamemodes = $13
-            WHERE id = $14 AND user_id = $15 AND deleted_at IS NULL`,
+                gamemodes = $13,
+                logo_url = $14,
+                logo_public_id = $15,
+                banner_url = $16,
+                banner_public_id = $17
+            WHERE id = $18 AND user_id = $19 AND deleted_at IS NULL
+            RETURNING *`,
             [
                 name, cleanIp, finalPort, description, discord_link, edition, 
                 website_link || null, youtube_link || null, fetchedMotd, 
                 isCracked, isWhitelist, finalHideIp, safeGamemodes,
+                nextLogo.url || null, nextLogo.publicId || null,
+                nextBanner.url || null, nextBanner.publicId || null,
                 serverId, userId
             ]
         )
@@ -414,7 +520,17 @@ router.put('/:id', authenticate, async (req, res) => {
             return res.status(403).json({ error: "Unauthorized or server not found."})
         }
 
-        res.json({ message: "Successfully updated the server details." })
+        if (existing.logo_public_id && existing.logo_public_id !== nextLogo.publicId && existing.logo_public_id !== nextBanner.publicId) {
+            await destroyAsset(existing.logo_public_id)
+        }
+        if (existing.banner_public_id && existing.banner_public_id !== nextBanner.publicId && existing.banner_public_id !== nextLogo.publicId) {
+            await destroyAsset(existing.banner_public_id)
+        }
+
+        res.json({
+            message: "Successfully updated the server details.",
+            server: result.rows[0],
+        })
     } catch (error) {
         console.error("error: ", error)
         res.status(500).json({error: "Failed to update server details."})

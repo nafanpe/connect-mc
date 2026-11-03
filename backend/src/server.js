@@ -8,6 +8,7 @@ import './pingWorker.js'
 
 import authRoutes from './routes/auth.js'
 import serversRoute from './routes/servers.js'
+import uploadsRoute from './routes/uploads.js'
 import adminRoute from './routes/admin.js'
 import trackRoute from './routes/track.js'
 
@@ -42,6 +43,7 @@ app.use('/api/admin', adminRoute)
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/servers', serversRoute)
+app.use('/api/uploads', uploadsRoute)
 
 // test route
 app.get('/api/health', async (req, res) => {

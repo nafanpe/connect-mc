@@ -6,6 +6,7 @@ import { Youtube } from "@mynaui/icons-react";
 import Link from 'next/link';
 import { getEditionLabel, getGamemodes, getServerAddress } from '@/lib/minecraft';
 import TrackedLink from '@/components/TrackedLink';
+import { cloudinaryImage, LOGO_TRANSFORM, BANNER_TRANSFORM } from '@/lib/cloudinary';
 import { ServerDetailCopyIp, ServerDetailVote, ServerViewTracker } from './ServerDetailClient';
 
 const SITE_URL = 'https://www.connectmc.in';
@@ -135,6 +136,8 @@ export default async function ServerDetailPage({ params }) {
   const address = getServerAddress(server);
   const gamemodes = getGamemodes(server);
   const pageUrl = `${SITE_URL}/server/${server.id}`;
+  const logo = cloudinaryImage(server.logo_url, { width: 96, height: 96 });
+  const banner = cloudinaryImage(server.banner_url, BANNER_TRANSFORM);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -219,8 +222,20 @@ export default async function ServerDetailPage({ params }) {
 
           <div className="bg-[#1b1c20] border border-[#2d3038] shadow-[0_4px_0_0_#0c0d0e] rounded p-6 md:p-8 mb-8 flex flex-col xl:flex-row gap-6 md:gap-8 justify-between xl:items-center">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-5 md:gap-6 w-full xl:w-auto">
-              <div className="w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] flex items-center justify-center text-[#3ca44a] shrink-0">
-                <Server size={36} className="md:w-10 md:h-10" />
+              <div className="w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded bg-[#16171b] shadow-[inset_0_2px_0_0_rgba(0,0,0,0.6)] border border-[#2d3038] flex items-center justify-center text-[#3ca44a] shrink-0 overflow-hidden">
+                {logo ? (
+                  <img
+                    src={logo}
+                    alt={`${server.name} logo`}
+                    width={96}
+                    height={96}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <Server size={36} className="md:w-10 md:h-10" />
+                )}
               </div>
               
               <div className="space-y-3 w-full">
@@ -255,6 +270,18 @@ export default async function ServerDetailPage({ params }) {
                     </span>
                   )}
                 </div>
+
+                {banner && (
+                  <img
+                    src={banner}
+                    alt={`${server.name} banner`}
+                    width={468}
+                    height={60}
+                    className="w-full max-w-[468px] h-[60px] object-cover rounded border border-[#2d3038]"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </div>
             </div>
 
