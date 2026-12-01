@@ -61,15 +61,14 @@ flowchart LR
 connect-mc/
 ├── frontend/                 # Next.js App Router
 │   └── src/app/              # /servers, /server/[id], /dashboard, /admin, /add, /login
-├── backend/
-│   ├── migrations/           # PostgreSQL schema migrations
-│   └── src/
-│       ├── routes/           # auth, servers, admin, uploads, tracking
-│       ├── middleware/
-│       ├── lib/
-│       ├── pingWorker.js     # Keeps player counts and status fresh
-│       └── server.js         # Express entry point
-└── old_data/                 # Legacy data
+└── backend/
+    ├── migrations/           # PostgreSQL schema migrations
+    └── src/
+        ├── routes/           # auth, servers, admin, uploads, tracking
+        ├── middleware/
+        ├── lib/
+        ├── pingWorker.js     # Keeps player counts and status fresh
+        └── server.js         # Express entry point
 ```
 
 ## Getting Started
@@ -121,6 +120,15 @@ Apply the SQL files in `backend/migrations/` to your PostgreSQL database in orde
 002_add_server_events.sql
 003_add_admin.sql
 004_add_server_branding.sql
+```
+
+No admin account is created automatically. After signing up and verifying your email, promote your account:
+
+```sql
+UPDATE users
+SET role = 'admin'
+WHERE lower(email) = lower('you@example.com')
+  AND email_verified = true;
 ```
 
 ## Environment Variables

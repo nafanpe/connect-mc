@@ -100,7 +100,11 @@ export function hashToken(token) {
     return crypto.createHash('sha256').update(token).digest('hex')
 }
 
-const hmacKey = () => process.env.ANALYTICS_SECRET || process.env.JWT_SECRET || 'connectmc-admin'
+function hmacKey() {
+    const key = process.env.ANALYTICS_SECRET || process.env.JWT_SECRET
+    if (!key) throw new Error('ANALYTICS_SECRET or JWT_SECRET must be set')
+    return key
+}
 
 export function hashIp(ip) {
     return crypto.createHmac('sha256', hmacKey()).update(String(ip || '')).digest('hex')
@@ -119,9 +123,11 @@ export function generateRecoveryCodes(count = 10) {
 }
 
 function encryptionKey() {
+    const key = process.env.ADMIN_2FA_KEY || process.env.JWT_SECRET
+    if (!key) throw new Error('ADMIN_2FA_KEY or JWT_SECRET must be set')
     return crypto
         .createHash('sha256')
-        .update(process.env.ADMIN_2FA_KEY || process.env.JWT_SECRET || 'connectmc-admin-2fa')
+        .update(key)
         .digest()
 }
 

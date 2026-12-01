@@ -74,8 +74,8 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
 CREATE INDEX IF NOT EXISTS admin_audit_log_created_at_idx ON admin_audit_log (created_at DESC);
 CREATE INDEX IF NOT EXISTS admin_audit_log_admin_user_id_idx ON admin_audit_log (admin_user_id);
 
--- ─── Bootstrap the site owner's verified account ─────────────────────────────
-UPDATE users
-SET role = 'admin'
-WHERE lower(email) = lower('owner@example.com')
-  AND email_verified = true;
+-- ─── First admin ──────────────────────────────────────────────────────────────
+-- No account is promoted automatically. After signing up and verifying your
+-- email, promote the first admin manually:
+--   UPDATE users SET role = 'admin'
+--   WHERE lower(email) = lower('you@example.com') AND email_verified = true;

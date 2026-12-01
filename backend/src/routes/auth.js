@@ -49,7 +49,7 @@ function generateToken() {
 
 async function sendVerificationEmail(email, token) {
     if (!resend) {
-        console.warn('RESEND_API_KEY is not set; skipping verification email to', email)
+        console.warn('RESEND_API_KEY is not set; skipping verification email')
         return
     }
     const verifyUrl = `${process.env.FRONTEND_URL || 'https://www.connectmc.in'}/verify-email?token=${token}`
@@ -341,7 +341,7 @@ router.get('/google/callback', async (req, res) => {
         const tokenData = await tokenRes.json()
 
         if (!tokenData.access_token) {
-            console.error('Google token exchange failed:', tokenData)
+            console.error('Google token exchange failed:', tokenData?.error || 'unknown error')
             return res.redirect(`${FRONTEND_URL}/login?error=google_failed`)
         }
 
@@ -438,7 +438,7 @@ router.get('/discord/callback', async (req, res) => {
         const tokenData = await tokenRes.json()
 
         if (!tokenData.access_token) {
-            console.error('Discord token exchange failed:', tokenData)
+            console.error('Discord token exchange failed:', tokenData?.error || 'unknown error')
             return completeOAuth(res, `${FRONTEND_URL}/login?error=discord_failed`)
         }
 
