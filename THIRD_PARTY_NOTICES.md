@@ -8,8 +8,11 @@ covered by the MIT license.
 
 - **Geist** and **Geist Mono** — © Vercel, licensed under the
   [SIL Open Font License 1.1](https://openfontlicense.org/).
-- **Pixelify Sans** — © Stefie Justprince, licensed under the
-  [SIL Open Font License 1.1](https://openfontlicense.org/).
+- **Minecraft Ten** (`MinecraftTen-VGORe.ttf`) — a fan-made display font that is
+  **free for personal use only**. It is not covered by the MIT license, and
+  commercial use or redistribution may require a separate license from the
+  font's author. If you fork ConnectMC, replace this file with a font you are
+  licensed to use.
 
 Fonts are loaded through `next/font`.
 

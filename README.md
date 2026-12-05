@@ -164,6 +164,8 @@ Please report security vulnerabilities privately as described in [SECURITY.md](S
 
 ConnectMC is open source under the [MIT License](LICENSE). You are free to use, modify, and distribute the code with attribution.
 
+The bundled **Minecraft Ten** display font is free for personal use only and is not covered by the MIT license. If you plan to use ConnectMC commercially, replace it with a font you are licensed to use.
+
 Third-party fonts, the Discord logo, and the Minecraft trademark are covered separately in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Feedback
