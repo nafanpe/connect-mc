@@ -117,7 +117,7 @@ function ReVerifyModal({ open, onClose, onVerified }) {
 export default function AdminShell({ me, session, adminToken, onSessionUpdate, onLock }) {
   const { showToast } = useToast();
   const [active, setActive] = useState('overview');
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [reVerifyOpen, setReVerifyOpen] = useState(false);
   const tokenRef = useRef(adminToken);
   const verifyResolverRef = useRef(null);

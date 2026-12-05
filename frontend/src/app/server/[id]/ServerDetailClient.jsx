@@ -105,7 +105,7 @@ export function ServerDetailVote({ server }) {
       </div>
       
       <p className="text-xs text-[#9ca3af] font-sans leading-relaxed">
-        Vote once per 24 hours. Votes directly boost the server's ranking on the multiplayer index.
+        Vote once per 24 hours. Votes directly boost the server&apos;s ranking on the multiplayer index.
       </p>
 
       <button

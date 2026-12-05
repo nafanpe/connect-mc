@@ -319,7 +319,7 @@ export default function Dashboard() {
           </div>
         ) : myServers.length === 0 ? (
           <div className="text-center py-20 bg-[#1b1c20] border border-[#2d3038] border-dashed rounded text-[#9ca3af] font-mono text-sm">
-            You haven't listed any servers yet. Click "Add New Server" to begin.
+            You haven&apos;t listed any servers yet. Click &quot;Add New Server&quot; to begin.
           </div>
         ) : (
           <div className="space-y-4">

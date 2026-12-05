@@ -1,5 +1,4 @@
-import localFont from "next/font/local";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Pixelify_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { ToastProvider } from "@/context/ToastContext";
 import "./globals.css";
@@ -14,10 +13,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const minecraftTen = localFont({
-  src: "./fonts/MinecraftTen-VGORe.ttf",
-  weight: "400",
-  style: "normal",
+const pixelFont = Pixelify_Sans({
+  subsets: ["latin"],
   variable: "--font-minecraft",
   display: "swap",
   fallback: ["Arial", "Helvetica", "sans-serif"],
@@ -120,7 +117,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${minecraftTen.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${pixelFont.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <script

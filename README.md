@@ -12,11 +12,12 @@
   <a href="https://connectmc.in"><img src="https://img.shields.io/badge/Live-connectmc.in-3ca44a?style=for-the-badge" alt="Live site" /></a>
   <a href="https://discord.gg/gQ4pgy33GC"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
   <a href="https://github.com/nafanpe/connect-mc"><img src="https://img.shields.io/badge/GitHub-Source-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 ## What is ConnectMC?
 
-ConnectMC is a free directory for Minecraft servers from Kerala and India. Players can browse Java, Bedrock, and crossplay servers, copy IP addresses, check live player counts, and vote for their favourite communities. Server owners get a dashboard to list and manage their server.
+ConnectMC is a free, open-source directory for Minecraft servers from Kerala and India. Players can browse Java, Bedrock, and crossplay servers, copy IP addresses, check live player counts, and vote for their favourite communities. Server owners get a dashboard to list and manage their server.
 
 **Live site:** [connectmc.in](https://connectmc.in)
 
@@ -39,7 +40,7 @@ ConnectMC is a free directory for Minecraft servers from Kerala and India. Playe
 | **Backend** | Node.js, Express, PostgreSQL, Supabase, JWT + bcrypt, Passport (Google OAuth), Discord OAuth |
 | **Media & email** | Cloudinary, Resend, Nodemailer |
 | **Infrastructure** | Vercel (frontend), Render (API), PostgreSQL / Supabase (database) |
-| **Tooling** | node-cron, express-rate-limit, ESLint |
+| **Tooling** | node-cron, express-rate-limit, ESLint, GitHub Actions, Dependabot |
 
 ## Architecture
 
@@ -75,7 +76,7 @@ connect-mc/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9 or newer
 - PostgreSQL database
 - Cloudinary account (for logo and banner uploads)
 - Discord and/or Google OAuth apps (optional for local development)
@@ -152,6 +153,18 @@ Never commit real secrets. Use the example files as the source of truth for requ
 - Admin access is protected by TOTP two-factor authentication and audit logging.
 - API routes are rate-limited, and disposable email domains are blocked.
 - Analytics store HMAC-hashed visitor identifiers, not raw IP addresses.
+
+## Contributing
+
+Contributions are welcome, whether it is a bug report, a documentation fix, or a new feature. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the setup steps and pull request checklist, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Please report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## License
+
+ConnectMC is open source under the [MIT License](LICENSE). You are free to use, modify, and distribute the code with attribution.
+
+Third-party fonts, the Discord logo, and the Minecraft trademark are covered separately in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Feedback
 

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Minecraft Ten only ships one weight, so stop the browser faux-bolding it. */
+/* Keep the pixel font crisp instead of letting the browser synthesize weights. */
 html {
   font-synthesis-weight: none;
 }
@@ -31,7 +31,7 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Keep the original Geist fonts where Minecraft Ten would hurt readability. */
+/* Keep the original Geist fonts where the pixel font would hurt readability. */
 .font-original {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   letter-spacing: normal;
@@ -45,7 +45,7 @@ body {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-/* The vote button inside server cards still uses Minecraft Ten. */
+/* The vote button inside server cards still uses the pixel font. */
 .font-original .font-minecraft {
   font-family: var(--font-minecraft), Arial, Helvetica, sans-serif;
   letter-spacing: 0.09em;
@@ -134,7 +134,7 @@ body {
   text-shadow: none;
 }
 
-/* Geist for small labels where Minecraft Ten is hard to read at size.
+/* Geist for small labels where the pixel font is hard to read at size.
    Keeps the uppercase treatment but adds real weight. */
 .font-readable {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
@@ -142,7 +142,7 @@ body {
   letter-spacing: 0.03em;
 }
 
-/* Normal body copy — Geist Sans instead of the Minecraft Ten display font. */
+/* Normal body copy — Geist Sans instead of the pixel display font. */
 .font-body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   letter-spacing: normal;
